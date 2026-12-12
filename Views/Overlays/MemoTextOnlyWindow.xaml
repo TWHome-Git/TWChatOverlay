@@ -10,12 +10,15 @@
         Width="420"
         Height="540">
     <Border x:Name="OverlayBackground" Background="Transparent" MouseLeftButtonDown="Border_MouseLeftButtonDown">
-        <TextBlock x:Name="MemoText"
-                   Foreground="{DynamicResource OverlayInfoTextBrush}"
-                   FontSize="20"
-                   TextWrapping="Wrap"
-                   Margin="8"
-                   HorizontalAlignment="Left"
-                   VerticalAlignment="Top"/>
+        <!-- 글 상자: 글 크기에 맞춘 어두운 반투명 상자 (모서리 4).
+             문단마다 TextBlock 한 줄, 글자 서식은 편집 창 그대로 (MemoRichText.Render) -->
+        <Border x:Name="MemoBox"
+                Margin="8"
+                CornerRadius="4"
+                HorizontalAlignment="Left"
+                VerticalAlignment="Top"
+                TextElement.Foreground="White">
+            <StackPanel x:Name="MemoLines"/>
+        </Border>
     </Border>
 </ov:OverlayWindowBase>

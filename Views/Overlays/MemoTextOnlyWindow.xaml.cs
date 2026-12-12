@@ -1,5 +1,6 @@
 using System;
 using System.Windows;
+using System.Windows.Documents;
 using System.Windows.Input;
 using System.Windows.Media;
 
@@ -8,6 +9,12 @@ namespace TWChatOverlay.Views
     /// <summary>메모 텍스트만 띄우는 창. 잠금 모드와 무관하게 항상 끌 수 있고, 더블클릭으로 닫는다.</summary>
     public partial class MemoTextOnlyWindow : OverlayWindowBase
     {
+        /// <summary>
+        /// 글 상자 바탕색 (불투명도는 메모의 '투명도' 값).
+        /// </summary>
+        private static readonly Color BoxColor = Color.FromRgb(0x0C, 0x0E, 0x12);
+        private static readonly Thickness BoxPadding = new(9, 5, 12, 6);
+
         public MemoTextOnlyWindow()
         {
             InitializeComponent();
@@ -23,30 +30,21 @@ namespace TWChatOverlay.Views
         protected override bool DragRequiresUnlock => false;
         protected override bool PersistBoundsOnChange => false;
 
-        public void SetText(string text)
+        /// <summary>편집 창 문서를 같은 서식(글자마다 색 · 크기 · 굵기 · 기울임)으로 그린다.</summary>
+        public void SetDocument(FlowDocument document)
         {
-            MemoText.Text = text;
-            UpdateTextBounds();
-        }
-
-        public void SetStyle(Brush foreground, double fontSize, FontWeight weight, FontStyle style)
-        {
-            MemoText.Foreground = foreground;
-            MemoText.FontSize = fontSize;
-            MemoText.FontWeight = weight;
-            MemoText.FontStyle = style;
+            Services.MemoRichText.Render(document, MemoLines);
             UpdateTextBounds();
         }
 
         public void SetBackgroundOpacity(double opacity)
         {
             byte alpha = (byte)Math.Clamp((int)Math.Round((opacity / 100.0) * 255.0), 0, 255);
-            Color baseColor = Colors.Black;
-            if (Application.Current?.Resources["OverlayShellBackgroundBrush"] is SolidColorBrush themedBrush)
-                baseColor = themedBrush.Color;
-
-            MemoText.Background = new SolidColorBrush(Color.FromArgb(alpha, baseColor.R, baseColor.G, baseColor.B));
+            MemoBox.Background = new SolidColorBrush(Color.FromArgb(alpha, BoxColor.R, BoxColor.G, BoxColor.B));
             OverlayBackground.Background = Brushes.Transparent;
+            // 배경이 보일 때만 글자와 상자 가장자리 사이를 띄운다. 배경이 없으면 예전 자리 그대로
+            MemoBox.Padding = alpha > 0 ? BoxPadding : new Thickness(0);
+            UpdateTextBounds();
         }
 
         private void Border_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
@@ -59,8 +57,8 @@ namespace TWChatOverlay.Views
 
         private void UpdateTextBounds()
         {
-            double maxWidth = Math.Max(0, ActualWidth - MemoText.Margin.Left - MemoText.Margin.Right);
-            MemoText.MaxWidth = maxWidth;
+            double maxWidth = Math.Max(0, ActualWidth - MemoBox.Margin.Left - MemoBox.Margin.Right);
+            MemoBox.MaxWidth = maxWidth;
         }
     }
 }

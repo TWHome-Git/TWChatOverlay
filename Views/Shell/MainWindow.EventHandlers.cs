@@ -79,7 +79,12 @@ namespace TWChatOverlay.Views
             Dispatcher.Invoke(() =>
             {
                 if (allChanged)
+                {
                     ApplyAllSettingsToWindows();
+                    // 프로필 · 초기화 값이 대화창을 숨기거나 띄우지 않게, 열림 상태는 지금 화면을 따른다
+                    if (_settings.ChatWindowOpen != _isOverlayVisible)
+                        _settings.ChatWindowOpen = _isOverlayVisible;
+                }
                 else if (SettingsChangeRoutes.TryGetValue(e.PropertyName!, out Action? handler))
                     handler();
                 else if (ChatDisplayFilterNames.Contains(e.PropertyName!))

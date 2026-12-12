@@ -69,7 +69,9 @@ namespace TWChatOverlay.Views
             }
 
             ApplyAbandonRoadSummaryWindowVisibility();
-            PersistSettings();
+            // 열림 · 닫힘을 바로 저장한다 — 강제 종료 · 업데이트로 꺼져도 다음 실행이 같은 상태로 뜨게 (2026-12-13)
+            _settings.ChatWindowOpen = _isOverlayVisible;
+            try { ConfigService.Save(_settings); } catch (Exception ex) { AppLogger.Warn("Failed to save chat window open state.", ex); }
         }
 
         private void RestoreSavedChatCloneWindows()

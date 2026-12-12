@@ -94,6 +94,22 @@ namespace TWChatOverlay.Services
             }
         }
 
+        /// <summary>
+        /// 앱과 함께 배포하는 글꼴 (표시 이름, 패밀리명, 글꼴) — Font 폴더에 파일이 있는 것만. 메모 편집 창 글꼴 칸이 쓴다.
+        /// 글꼴의 Source 는 "./#패밀리, Malgun Gothic" 이다.
+        /// </summary>
+        public static IReadOnlyList<(string Display, string FamilyName, FontFamily Family)> GetBundledFonts()
+        {
+            var result = new List<(string, string, FontFamily)>();
+            foreach (var (display, bundled) in BundledFonts)
+            {
+                FontFamily? loaded = TryLoadBundledFont(bundled.File, bundled.Family);
+                if (loaded != null)
+                    result.Add((display, bundled.Family, loaded));
+            }
+            return result;
+        }
+
         /// <summary>UserDefine 파일에서 패밀리명을 읽어 로드한다. (폴더에 다른 번들 폰트가 있어도 정확히 이 파일을 쓴다)</summary>
         private static FontFamily? TryLoadUserFont()
         {

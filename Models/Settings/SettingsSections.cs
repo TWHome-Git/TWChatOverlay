@@ -315,6 +315,12 @@ namespace TWChatOverlay.Models
     public class MemoUiSettings
     {
         public string Text { get; set; } = string.Empty;
+        /// <summary>
+        /// 서식 있는 메모 — 편집 창(RichTextBox) 내용을 WPF 서식 글(DataFormats.Xaml)로 저장한 것.
+        /// 비어 있으면 예전 판처럼 <see cref="Text"/> 를 아래 FontSize · Bold · Italic · ColorKey 서식으로 읽는다 (그 글의 [색]…[/] 표기는 실제 색으로 바뀐다).
+        /// <see cref="Text"/> 에는 같은 내용의 글만 계속 남긴다.
+        /// </summary>
+        public string RichText { get; set; } = string.Empty;
         public bool TextOnlyMode { get; set; } = true;
         public double FontSize { get; set; } = 20.0;
         public bool Bold { get; set; } = false;
@@ -350,6 +356,10 @@ namespace TWChatOverlay.Models
         public double MessengerEtaFontSize { get; set; } = 18.0;
         /// <summary>설정 창 배율(%). 100~200. 설정 창(글자·칸)만 키우고 오버레이에는 영향이 없다. 모니터 배율이 100%인 큰 화면용.</summary>
         public double SettingsWindowScalePercent { get; set; } = 100.0;
+        /// <summary>
+        /// 메인 채팅창(메뉴 바 '대화창 열기/닫기' · 단축키)이 열려 있는지. 닫은 채로 끄면 다음 실행도 닫힌 채로 뜬다. 기본은 열림.
+        /// </summary>
+        public bool ChatWindowOpen { get; set; } = true;
     }
 
     // ----------------------------- Hotkeys / System / Presets -----------------------------

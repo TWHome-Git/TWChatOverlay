@@ -210,6 +210,18 @@ namespace TWChatOverlay.Models
 
         #endregion
 
+        #region 메인 채팅창 열림 (facade)
+
+        /// <summary>메인 채팅창이 열려 있는지 (메뉴 바 '대화창 열기/닫기'). MainWindow.ToggleOverlayVisibility 가 쓰고 시작할 때 읽는다.</summary>
+        [JsonIgnore]
+        public bool ChatWindowOpen
+        {
+            get => Ui.ChatWindowOpen;
+            set { if (Ui.ChatWindowOpen == value) return; Ui.ChatWindowOpen = value; OnPropertyChanged(); }
+        }
+
+        #endregion
+
         #region 서브 채팅창 (facade)
 
         [JsonIgnore]
@@ -1425,6 +1437,19 @@ namespace TWChatOverlay.Models
                 value ??= string.Empty;
                 if (Ui.Memo.Text == value) return;
                 Ui.Memo.Text = value;
+                OnPropertyChanged();
+            }
+        }
+        /// <summary>서식 있는 메모 (글자마다 색 · 크기 · 굵게 · 기울임). 비어 있으면 <see cref="MemoOverlayText"/> 를 쓴다.</summary>
+        [JsonIgnore]
+        public string MemoOverlayRichText
+        {
+            get => Ui.Memo.RichText;
+            set
+            {
+                value ??= string.Empty;
+                if (Ui.Memo.RichText == value) return;
+                Ui.Memo.RichText = value;
                 OnPropertyChanged();
             }
         }

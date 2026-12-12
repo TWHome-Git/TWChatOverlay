@@ -62,7 +62,21 @@ namespace TWChatOverlay.Views
                 EnsureMenuWindowVisible();
                 RestoreSavedChatCloneWindows();
             }
+            else
+            {
+                // 대화창을 닫은 채로 시작 (Ui.ChatWindowOpen = false): 채팅창만 숨기고 메뉴 바(다시 여는 버튼)와 메모 복원은 그대로.
+                // 서브 채팅창은 대화창을 따라 숨으므로 열 때(ToggleOverlayVisibility) 복원한다.
+                if (_pendingInitialSetupWizard)
+                {
+                    TryShowInitialSetupWizardIfNeeded();
+                    return;
+                }
 
+                IsHitTestVisible = false;
+                Visibility = Visibility.Collapsed;
+                Opacity = 0;
+                EnsureMenuWindowVisible();
+            }
         }
 
         /// <summary>설정 창의 '설정 마법사' 항목에서 마법사를 다시 실행한다.</summary>
@@ -182,6 +196,13 @@ namespace TWChatOverlay.Views
         private void RevealMainUiAfterWizard()
         {
             _isInitialSetupWizardRunning = false;
+
+            // 대화창을 닫아 둔 상태면 채팅창은 숨긴 채 메뉴 바만 되살린다 (메뉴 바의 대화창 버튼으로 연다)
+            if (!_isOverlayVisible)
+            {
+                EnsureMenuWindowVisible();
+                return;
+            }
 
             if (!IsVisible)
             {

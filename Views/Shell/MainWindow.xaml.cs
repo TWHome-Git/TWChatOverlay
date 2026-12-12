@@ -422,6 +422,13 @@ namespace TWChatOverlay.Views
                 // 모니터가 절전에서 깨거나 해상도·배율이 바뀌면 Windows가 창을 임의로 옮긴다 — 잠시 뒤 저장된 자리로 되돌린다
                 Microsoft.Win32.SystemEvents.DisplaySettingsChanged += OnDisplaySettingsChanged;
                 _stickyService.Start();
+                // 지난번에 대화창을 닫은 채로 껐으면 닫힌 채로 시작한다 (메뉴 바 · 다른 창은 그대로 뜬다, CompleteInitialPresentation)
+                if (!_settings.ChatWindowOpen)
+                {
+                    _isOverlayVisible = false;
+                    _stickyService.SetForceHidden(true);
+                    OverlayVisibilityChanged?.Invoke(this, false);
+                }
                 _stickyService.UpdatePositionImmediately();
 
                 // 확대 프로그램(Magpie) 화면 위에 오버레이 유지. Magpie 알림(브로드캐스트)은 최상위 창으로 오므로 메인 창 핸들에 훅을 건다
