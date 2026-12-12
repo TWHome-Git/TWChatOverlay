@@ -45,14 +45,16 @@
     <Resource Include="favicon.ico" />
   </ItemGroup>
 
-  <!-- 번들 폰트: 출력 폴더의 Font\ 에 파일로 복사되어 FontService가 로드한다 -->
+  <!-- 번들 폰트: 출력 폴더의 Font\ 에 파일로 복사되어 FontService가 로드한다.
+       ExcludeFromSingleFile: 단일 파일 게시(PublishSingleFile)에서 SDK 번들러가 GmarketSansTTFMedium.ttf 하나만 exe 안에 넣어
+       게시 폴더 Font\ 에서 빠졌다 (5.1.12.3 · 5.1.13.0 zip, 2026-12-13 확인 — 나머지 글꼴은 파일로 남았다). 앱은 실행 폴더의 파일만 읽으므로 늘 파일로 둔다. -->
   <ItemGroup>
-    <None Include="Font\**\*" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="Font\**\*" CopyToOutputDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
   </ItemGroup>
 
-  <!-- 공장 기본 설정: 설정 초기화·최초 실행 시 로드되는 기본 프로필 -->
+  <!-- 공장 기본 설정: 설정 초기화·최초 실행 시 로드되는 기본 프로필. 글꼴과 같은 까닭으로 exe 에 넣지 않고 파일로 둔다 -->
   <ItemGroup>
-    <None Include="Defaults\**\*" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="Defaults\**\*" CopyToOutputDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
   </ItemGroup>
 
   <ItemGroup>
