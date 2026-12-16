@@ -1,5 +1,5 @@
 {
-  "version": 13,
+  "version": 14,
   "holidays": ["2026-09-24", "2026-09-25"],
   "bosses": [
     {
@@ -72,26 +72,28 @@
       }
     },
     {
-      "id": "Kraken",
-      "name": "크라켄",
+      "id": "Snowslide",
+      "name": "진격의 눈사태",
       "category": "event",
       "enabledByDefault": false,
       "sound": "event",
       "schedule": {
         "type": "hourly",
-        "minute": 20,
+        "minute": 10,
+        "minutes": [10, 40],
         "from": "2026-12-17T12:00"
       }
     },
     {
       "id": "Zombie",
-      "name": "좀비",
+      "name": "좀비?! 도망쳐",
       "category": "event",
       "enabledByDefault": false,
       "sound": "event",
       "schedule": {
         "type": "hourly",
-        "minute": 40,
+        "minute": 15,
+        "minutes": [15, 45],
         "from": "2026-12-17T12:00"
       }
     }
