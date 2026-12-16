@@ -1,5 +1,5 @@
 {
-  "version": 14,
+  "version": 15,
   "holidays": ["2026-09-24", "2026-09-25"],
   "bosses": [
     {
@@ -73,7 +73,7 @@
     },
     {
       "id": "Snowslide",
-      "name": "진격의 눈사태",
+      "name": "진격의 눈사태 (엘티보)",
       "category": "event",
       "enabledByDefault": false,
       "sound": "event",
@@ -86,7 +86,7 @@
     },
     {
       "id": "Zombie",
-      "name": "좀비?! 도망쳐",
+      "name": "좀비?! 도망쳐 (블루코럴)",
       "category": "event",
       "enabledByDefault": false,
       "sound": "event",
