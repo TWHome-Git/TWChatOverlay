@@ -1,5 +1,5 @@
 {
-  "version": 11,
+  "version": 13,
   "holidays": ["2026-09-24", "2026-09-25"],
   "bosses": [
     {
@@ -57,6 +57,42 @@
         "type": "fixed",
         "times": ["00:00", "07:00", "13:00", "18:00", "21:00"],
         "entryMinutes": 4
+      }
+    },
+    {
+      "id": "event",
+      "name": "이벤트",
+      "category": "event",
+      "enabledByDefault": false,
+      "schedule": {
+        "type": "hourly",
+        "minute": 40,
+        "minutes": [10, 40],
+        "until": "2026-12-17T12:00"
+      }
+    },
+    {
+      "id": "Kraken",
+      "name": "크라켄",
+      "category": "event",
+      "enabledByDefault": false,
+      "sound": "event",
+      "schedule": {
+        "type": "hourly",
+        "minute": 20,
+        "from": "2026-12-17T12:00"
+      }
+    },
+    {
+      "id": "Zombie",
+      "name": "좀비",
+      "category": "event",
+      "enabledByDefault": false,
+      "sound": "event",
+      "schedule": {
+        "type": "hourly",
+        "minute": 40,
+        "from": "2026-12-17T12:00"
       }
     }
   ]

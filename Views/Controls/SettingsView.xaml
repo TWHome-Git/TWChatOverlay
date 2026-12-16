@@ -875,6 +875,8 @@
                                     <ComboBoxItem Content="파멸의 기원" Tag="Origin of Doom"/>
                                     <ComboBoxItem Content="혼란한 대지" Tag="Confused Land"/>
                                     <ComboBoxItem Content="이벤트" Tag="event"/>
+                                    <ComboBoxItem Content="크라켄" Tag="Kraken"/>
+                                    <ComboBoxItem Content="좀비" Tag="Zombie"/>
                                 </ComboBox>
                                 <Button Content="3분 전" Tag="3분 전" Width="56" Height="26" Padding="0" Margin="6,0,0,0" Click="BossAlertTest_Click" Style="{StaticResource SecondaryButtonStyle}" FontSize="12"/>
                                 <Button Content="1분 전" Tag="1분 전" Width="56" Height="26" Padding="0" Margin="6,0,0,0" Click="BossAlertTest_Click" Style="{StaticResource SecondaryButtonStyle}" FontSize="12"/>
