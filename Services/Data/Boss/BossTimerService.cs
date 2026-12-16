@@ -222,6 +222,10 @@ namespace TWChatOverlay.Services
             return null;
         }
 
+        /// <summary>알림 글에 '등장' 대신 '입장'을 쓰는 항목인지 (JSON의 wording이 "entry").</summary>
+        public static bool UsesEntryWording(BossTimerDefinition? boss)
+            => string.Equals(boss?.Wording, "entry", StringComparison.OrdinalIgnoreCase);
+
         /// <summary>출현 시각이 규칙의 기간(from 포함 ~ until 미포함) 안인지. 기간을 안 적었으면 항상.</summary>
         private static bool IsRuleInPeriod(BossTimerRule rule, DateTime at)
             => (!rule.FromTime.HasValue || at >= rule.FromTime.Value) &&
@@ -382,6 +386,13 @@ namespace TWChatOverlay.Services
             /// <summary>알림별 사운드 파일을 따로 지정할 때 (before3, before1, spawn 키).</summary>
             [JsonPropertyName("sounds")]
             public Dictionary<string, string>? Sounds { get; set; }
+
+            /// <summary>
+            /// 알림 글의 말. "entry"면 정해진 시각에 입장이 열리는 이벤트로 보고 '등장' 대신 '입장'을 쓴다
+            /// ("입장 3분 전", 시각이 되면 "입장 가능!"). 비우면 '등장'.
+            /// </summary>
+            [JsonPropertyName("wording")]
+            public string? Wording { get; set; }
 
             [JsonPropertyName("schedule")]
             public BossTimerSchedule? Schedule { get; set; }

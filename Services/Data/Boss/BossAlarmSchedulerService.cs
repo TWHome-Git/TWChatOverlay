@@ -76,7 +76,7 @@ namespace TWChatOverlay.Services
                             continue;
 
                         AppLogger.Info($"Boss alert re-shown after tray restore. Boss='{boss.Name}', Occurrence='{occurrence:yyyy-MM-dd HH:mm:ss}'");
-                        Views.BossAlertToastWindow.ShowAlert(boss.Name, inEntryWindow ? "등장" : "복귀", occurrence, _settings, entryWindow);
+                        Views.BossAlertToastWindow.ShowAlert(boss.Name, inEntryWindow ? "등장" : "복귀", occurrence, _settings, entryWindow, BossTimerService.UsesEntryWording(boss));
                         break; // 보스당 하나
                     }
                 }
@@ -154,7 +154,7 @@ namespace TWChatOverlay.Services
                 AppLogger.Info($"Boss alarm triggered. Boss='{boss.Name}', Trigger='{label}', Occurrence='{occurrence:yyyy-MM-dd HH:mm:ss}'");
                 AppServices.Get<NotificationService>().PlayAlert(BossTimerService.ResolveSoundFile(boss, offsetBefore), AlertChannel.Boss);
                 // 팝업 알림: 보스 출현 5초 후(입장 카운트다운은 종료 후) 자동으로 닫힌다
-                Views.BossAlertToastWindow.ShowAlert(boss.Name, label, occurrence, _settings, GetEntryWindow(boss.Id, _settings));
+                Views.BossAlertToastWindow.ShowAlert(boss.Name, label, occurrence, _settings, GetEntryWindow(boss.Id, _settings), BossTimerService.UsesEntryWording(boss));
                 return true;
             }
 
@@ -184,7 +184,7 @@ namespace TWChatOverlay.Services
                     continue;
 
                 AppLogger.Info($"Boss entry countdown started. Boss='{boss.Name}', Occurrence='{occurrence:yyyy-MM-dd HH:mm:ss}'");
-                Views.BossAlertToastWindow.ShowAlert(boss.Name, "등장", occurrence, _settings, entryWindow);
+                Views.BossAlertToastWindow.ShowAlert(boss.Name, "등장", occurrence, _settings, entryWindow, BossTimerService.UsesEntryWording(boss));
                 return true;
             }
 
@@ -240,8 +240,9 @@ namespace TWChatOverlay.Services
             };
 
             AppLogger.Info($"Boss alarm TEST fired. Boss='{bossName}', Trigger='{label}'");
-            AppServices.Get<NotificationService>().PlayAlert(BossTimerService.ResolveSoundFile(BossTimerService.FindBoss(bossId), offset), AlertChannel.Boss);
-            Views.BossAlertToastWindow.ShowAlert(bossName, label, DateTime.Now.Add(offset), settings, GetEntryWindow(bossId, settings));
+            var boss = BossTimerService.FindBoss(bossId);
+            AppServices.Get<NotificationService>().PlayAlert(BossTimerService.ResolveSoundFile(boss, offset), AlertChannel.Boss);
+            Views.BossAlertToastWindow.ShowAlert(bossName, label, DateTime.Now.Add(offset), settings, GetEntryWindow(bossId, settings), BossTimerService.UsesEntryWording(boss));
         }
 
         private void CleanupFiredKeys(DateTime threshold)

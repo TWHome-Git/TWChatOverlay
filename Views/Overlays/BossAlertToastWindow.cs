@@ -34,6 +34,10 @@ namespace TWChatOverlay.Views
         private string? _lastCountdownText;
         private TimeSpan? _entryWindow;
         private ChatSettings? _settings;
+        /// <summary>입장형 알림(자료의 wording: "entry")이면 '등장' 대신 '입장'으로 쓴다.</summary>
+        private bool _entryWording;
+        private string SpawnWord => _entryWording ? "입장" : "등장";
+        private string SpawnNowText => _entryWording ? "입장 가능!" : "등장!";
 
         public BossAlertToastWindow()
         {
@@ -97,8 +101,9 @@ namespace TWChatOverlay.Views
         /// 초 단위 카운트다운 시작 ("아칸 등장 59초 전" → … → "곧 등장! 5초"부터 붉은색).
         /// entryWindow가 있으면(혼란한 대지) 등장 후 그 시간 동안 입장 가능 카운트다운을 이어서 표시한다.
         /// </summary>
-        public void StartCountdown(string bossName, DateTime occurrence, TimeSpan? entryWindow = null)
+        public void StartCountdown(string bossName, DateTime occurrence, TimeSpan? entryWindow = null, bool entryWording = false)
         {
+            _entryWording = entryWording;
             _countdownBossName = bossName;
             _bossName = bossName ?? string.Empty;
             _countdownOccurrence = occurrence;
@@ -135,7 +140,7 @@ namespace TWChatOverlay.Views
                 }
 
                 _countdownTimer.Stop();
-                SetCountdownText($"{_countdownBossName} 등장!", highlightName: false); // 줄 전체가 붉은색
+                SetCountdownText($"{_countdownBossName} {SpawnNowText}", highlightName: false); // 줄 전체가 붉은색
                 _bodyText.Foreground = DangerBrush;
                 return;
             }
@@ -144,12 +149,12 @@ namespace TWChatOverlay.Views
             if (totalSeconds <= 5)
             {
                 // 등장 임박: "곧 등장!" + 초 카운트다운 (5초 → 1초)
-                if (SetCountdownText($"{_countdownBossName} 곧 등장! {totalSeconds}초", highlightName: false))
+                if (SetCountdownText($"{_countdownBossName} 곧 {SpawnWord}! {totalSeconds}초", highlightName: false))
                     _bodyText.Foreground = DangerBrush;
             }
             else
             {
-                if (SetCountdownText($"{_countdownBossName} 등장 {totalSeconds}초 전", highlightName: true))
+                if (SetCountdownText($"{_countdownBossName} {SpawnWord} {totalSeconds}초 전", highlightName: true))
                     _bodyText.SetResourceReference(TextBlock.ForegroundProperty, "TextBrush");
             }
         }
@@ -217,11 +222,12 @@ namespace TWChatOverlay.Views
         protected override bool PersistBounds(ChatSettings settings) => false;
 
         /// <summary>알림 문구 설정. 5초 전(등장 임박)은 붉은색으로 강조한다.</summary>
-        public void SetAlert(string bossName, string label)
+        public void SetAlert(string bossName, string label, bool entryWording = false)
         {
             bool imminent = string.Equals(label, "5초 전", StringComparison.Ordinal);
+            _entryWording = entryWording;
             _bossName = bossName ?? string.Empty;
-            SetBody(imminent ? $"{bossName} 곧 등장!" : $"{bossName} 등장 {label}", highlightName: !imminent);
+            SetBody(imminent ? $"{bossName} 곧 {SpawnWord}!" : $"{bossName} {SpawnWord} {label}", highlightName: !imminent);
             if (imminent)
                 _bodyText.Foreground = DangerBrush;
             else
@@ -238,7 +244,7 @@ namespace TWChatOverlay.Views
         /// 알림 팝업 표시(싱글턴 재사용). 보스 출현 시각 + 5초에 자동으로 닫는다.
         /// 이후 단계 알림이 오면 문구를 갱신하고 닫힘 시각을 다시 계산한다.
         /// </summary>
-        public static void ShowAlert(string bossName, string label, DateTime occurrence, ChatSettings? settings, TimeSpan? entryWindow = null)
+        public static void ShowAlert(string bossName, string label, DateTime occurrence, ChatSettings? settings, TimeSpan? entryWindow = null, bool entryWording = false)
         {
             if (AppServices.Get<TrayAllWindowsService>().IsTrayed)
                 return; // 트레이 최소화 중에는 알림 창을 띄우지 않는다
@@ -251,11 +257,11 @@ namespace TWChatOverlay.Views
                 if (isThreeMinute)
                 {
                     window._countdownTimer.Stop();
-                    window.SetAlert(bossName, label);
+                    window.SetAlert(bossName, label, entryWording);
                 }
                 else
                 {
-                    window.StartCountdown(bossName, occurrence, entryWindow);
+                    window.StartCountdown(bossName, occurrence, entryWindow, entryWording);
                 }
 
                 // 닫힘 시각: 3분 전은 5초 뒤, 입장 카운트다운은 입장 종료 후 3초, 그 외는 출현 5초 후
