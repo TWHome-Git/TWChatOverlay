@@ -1,15 +1,16 @@
 ﻿<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-                    xmlns:local="clr-namespace:TWChatOverlay.Converters">
+                    xmlns:local="clr-namespace:TWChatOverlay.Converters"
+                    xmlns:views="clr-namespace:TWChatOverlay.Views">
 
     <!-- Converters -->
     <local:BooleanInverseConverter x:Key="BooleanInverseConverter"/>
 
-    <!-- Color Definitions -->
-    <Color x:Key="PrimaryBackgroundColor">#131917</Color>
-    <Color x:Key="BorderColor">#FF2A332E</Color>
-    <Color x:Key="TextColor">#E8EAE9</Color>
-    <Color x:Key="AccentColor">#0CD29D</Color>
+    <!-- Color Definitions: 기본 테마 '남색'. 다른 배경색 테마(Themes/*.xaml)는 이 가운데 바탕 · 테두리 · 무채색 글자를 덮어쓴다 -->
+    <Color x:Key="PrimaryBackgroundColor">#16172F</Color>
+    <Color x:Key="BorderColor">#FF3B3873</Color>
+    <Color x:Key="TextColor">#F1F0FB</Color>
+    <Color x:Key="AccentColor">#2FD8A0</Color>
 
     <!-- Brushes -->
     <SolidColorBrush x:Key="PrimaryBackgroundBrush" Color="{StaticResource PrimaryBackgroundColor}"/>
@@ -17,122 +18,184 @@
     <SolidColorBrush x:Key="TextBrush" Color="{StaticResource TextColor}"/>
     <SolidColorBrush x:Key="AccentBrush" Color="{StaticResource AccentColor}"/>
 
+    <!-- 글자 획을 픽셀에 맞출지. 앱 글꼴에 따라 WindowFontService가 바꾸고, 창과 펼침 상자가 따라간다 -->
+    <TextHintingMode x:Key="AppTextHintingMode">Auto</TextHintingMode>
+
     <!-- Switchable overlay palette -->
-    <SolidColorBrush x:Key="OverlayWindowBackgroundBrush" Color="#F0121816"/>
-    <SolidColorBrush x:Key="OverlayWindowBorderBrush" Color="#FF2A332E"/>
-    <SolidColorBrush x:Key="OverlayHeaderBackgroundBrush" Color="#FF19211D"/>
-    <SolidColorBrush x:Key="OverlayDragBarBackgroundBrush" Color="#FF141B18"/>
+    <SolidColorBrush x:Key="OverlayWindowBackgroundBrush" Color="#F011122A"/>
+    <SolidColorBrush x:Key="OverlayWindowBorderBrush" Color="#FF3B3873"/>
+    <SolidColorBrush x:Key="OverlayHeaderBackgroundBrush" Color="#FF201F44"/>
+    <SolidColorBrush x:Key="OverlayDragBarBackgroundBrush" Color="#FF181838"/>
+    <!-- 채팅 글 뒤 바탕. 밝은 테마에서도 어둡게 남는다 (채팅 글자색은 어두운 바탕에 맞춰 고른 색이다) -->
+    <SolidColorBrush x:Key="ChatBackgroundBrush" Color="#F011122A"/>
+    <!-- 창 안에서 채팅처럼 글자색을 사용자가 고르는 칸(외치기 로그 본문 · 메모 글)의 바탕. 밝은 테마에서만 칠한다 -->
+    <SolidColorBrush x:Key="DarkInsetBrush" Color="#00000000"/>
     <SolidColorBrush x:Key="OverlayTabHoverBrush" Color="#14FFFFFF"/>
-    <SolidColorBrush x:Key="OverlayTabSelectedBrush" Color="#1F0CD29D"/>
-    <SolidColorBrush x:Key="OverlayTabSelectedBorderBrush" Color="#FF0CD29D"/>
-    <SolidColorBrush x:Key="OverlayPanelBackgroundBrush" Color="#EE101614"/>
-    <SolidColorBrush x:Key="OverlayPanelBorderBrush" Color="#FF232B27"/>
-    <SolidColorBrush x:Key="OverlayBuffTileBackgroundBrush" Color="#CC0D1210"/>
-    <SolidColorBrush x:Key="OverlayHelperWindowBorderBrush" Color="#FF0CD29D"/>
-    <SolidColorBrush x:Key="OverlayMutedTextBrush" Color="#FF8C9197"/>
-    <SolidColorBrush x:Key="OverlayHintTextBrush" Color="#FF77807B"/>
-    <SolidColorBrush x:Key="OverlayLabelTextBrush" Color="#FFC7CCC9"/>
-    <SolidColorBrush x:Key="OverlayRareAccentBrush" Color="#FFD8B45A"/>
+    <SolidColorBrush x:Key="OverlayTabSelectedBrush" Color="#262FD8A0"/>
+    <SolidColorBrush x:Key="OverlayTabSelectedBorderBrush" Color="{StaticResource AccentColor}"/>
+    <SolidColorBrush x:Key="ChatTabSelectedBackgroundBrush" Color="#FF127053"/>
+    <SolidColorBrush x:Key="OverlayPanelBackgroundBrush" Color="#EE101127"/>
+    <SolidColorBrush x:Key="OverlayBuffTileBackgroundBrush" Color="#CC0C0D20"/>
+    <SolidColorBrush x:Key="OverlayHelperWindowBorderBrush" Color="{StaticResource AccentColor}"/>
+    <SolidColorBrush x:Key="OverlayMutedTextBrush" Color="#FFB0ADD2"/>
+    <SolidColorBrush x:Key="OverlayHintTextBrush" Color="#FFA7A4CB"/>
+    <!-- 설정 화면의 설명 글: 카드 바탕 위에서 대비 4.5 이상 -->
+    <SolidColorBrush x:Key="SettingsHintTextBrush" Color="#FFB0ADD2"/>
+    <!-- 고른 메뉴 · 탭의 옅은 민트 테두리 -->
+    <SolidColorBrush x:Key="SelectedOutlineBrush" Color="#802FD8A0"/>
+    <SolidColorBrush x:Key="ChatTabBorderBrush" Color="#FF5E5AA8"/>
+    <!-- 누르고 있는 버튼의 민트 바탕 -->
+    <SolidColorBrush x:Key="AccentPressedBrush" Color="#402FD8A0"/>
+    <!-- 민트 바탕 위의 글자 -->
+    <SolidColorBrush x:Key="OnAccentTextBrush" Color="#FF0B1B2A"/>
+    <SolidColorBrush x:Key="OverlayLabelTextBrush" Color="#FFCFCDE6"/>
+    <SolidColorBrush x:Key="OverlayRareAccentBrush" Color="#FFF5CF55"/>
     <SolidColorBrush x:Key="OverlayExpAccentBrush" Color="#FF5AC8E8"/>
-    <SolidColorBrush x:Key="OverlayScrollThumbBrush" Color="#FF232B27"/>
-    <SolidColorBrush x:Key="OverlayScrollThumbHoverBrush" Color="#FF2E3833"/>
-    <SolidColorBrush x:Key="OverlayScrollThumbActiveBrush" Color="#FF0CD29D"/>
-    <SolidColorBrush x:Key="OverlayScrollButtonBackgroundBrush" Color="#FF0AA97F"/>
-    <SolidColorBrush x:Key="OverlayScrollButtonHoverBrush" Color="#FF0CBF8F"/>
-    <SolidColorBrush x:Key="OverlayScrollButtonBorderBrush" Color="#FF086F55"/>
-    <SolidColorBrush x:Key="OverlayShellBackgroundBrush" Color="#FF101614"/>
-    <SolidColorBrush x:Key="OverlaySurfaceBackgroundBrush" Color="#FF101614"/>
-    <SolidColorBrush x:Key="OverlaySurfaceAltBackgroundBrush" Color="#FF1A2320"/>
-    <SolidColorBrush x:Key="OverlayCardBackgroundBrush" Color="#FF161D1A"/>
-    <SolidColorBrush x:Key="OverlayStrongBorderBrush" Color="#FF232B27"/>
-    <SolidColorBrush x:Key="OverlayCardBorderBrush" Color="#FF232B27"/>
-    <SolidColorBrush x:Key="OverlayTitleAccentTextBrush" Color="#FF0CD29D"/>
-    <SolidColorBrush x:Key="OverlaySubtleTextBrush" Color="#FF8C9197"/>
-    <SolidColorBrush x:Key="OverlayInfoTextBrush" Color="#FFD4D8D6"/>
-    <SolidColorBrush x:Key="OverlayAccentBorderBrush" Color="#FF0CD29D"/>
+    <!-- 알림의 종류 색: 던전 입장 횟수 -->
+    <SolidColorBrush x:Key="OverlayInfoAccentBrush" Color="#FF6EA8FE"/>
+    <!-- 어두운 바탕에서 읽히는 위험 색 (OverlayDangerAccentBrush보다 밝다) -->
+    <SolidColorBrush x:Key="OverlayDangerTextBrush" Color="#FFFF6B79"/>
+    <SolidColorBrush x:Key="OverlayScrollThumbBrush" Color="#FF3B3873"/>
+    <SolidColorBrush x:Key="OverlayScrollThumbHoverBrush" Color="#FF504C97"/>
+    <SolidColorBrush x:Key="OverlayScrollThumbActiveBrush" Color="{StaticResource AccentColor}"/>
+    <SolidColorBrush x:Key="OverlayScrollButtonBackgroundBrush" Color="#FF1FA87B"/>
+    <SolidColorBrush x:Key="OverlayScrollButtonHoverBrush" Color="#FF26BF8D"/>
+    <SolidColorBrush x:Key="OverlayScrollButtonBorderBrush" Color="#FF157A5A"/>
+    <SolidColorBrush x:Key="OverlayShellBackgroundBrush" Color="#FF101127"/>
+    <SolidColorBrush x:Key="OverlaySurfaceBackgroundBrush" Color="#FF101127"/>
+    <SolidColorBrush x:Key="OverlaySurfaceAltBackgroundBrush" Color="#FF1F1F45"/>
+    <SolidColorBrush x:Key="OverlayCardBackgroundBrush" Color="#FF191A38"/>
+    <!-- 테두리 없는 타일 창: 타일 바탕 · 올렸을 때 · 최고 기록 타일 · 막대 · 차이 알약 -->
+    <SolidColorBrush x:Key="OverlayTileBackgroundBrush" Color="#FF1C1D40"/>
+    <SolidColorBrush x:Key="OverlayTileHoverBrush" Color="#FF282A58"/>
+    <SolidColorBrush x:Key="OverlayTileBestBackgroundBrush" Color="#FF17403F"/>
+    <SolidColorBrush x:Key="OverlayTileBarBrush" Color="#FF3F6F7D"/>
+    <SolidColorBrush x:Key="OverlayTileEvenPillBrush" Color="#FF2A2B55"/>
+    <SolidColorBrush x:Key="OverlayTileSlowPillBrush" Color="#FF4A2A3F"/>
+    <SolidColorBrush x:Key="OverlaySlowerTextBrush" Color="#FFFF8A80"/>
+    <SolidColorBrush x:Key="OnAccentMutedTextBrush" Color="#FF0E4636"/>
+    <SolidColorBrush x:Key="OverlayStrongBorderBrush" Color="#FF2E2C5C"/>
+    <SolidColorBrush x:Key="OverlayCardBorderBrush" Color="#FF2E2C5C"/>
+    <SolidColorBrush x:Key="OverlayTitleAccentTextBrush" Color="{StaticResource AccentColor}"/>
+    <SolidColorBrush x:Key="OverlaySubtleTextBrush" Color="#FFB0ADD2"/>
+    <SolidColorBrush x:Key="OverlayInfoTextBrush" Color="#FFDCDAEF"/>
+    <SolidColorBrush x:Key="OverlayAccentBorderBrush" Color="{StaticResource AccentColor}"/>
     <SolidColorBrush x:Key="OverlayWarningBorderBrush" Color="#FFF5A623"/>
     <SolidColorBrush x:Key="OverlaySuccessAccentBrush" Color="#FF2FBF71"/>
     <!-- 획득 경험치: 클럽 채팅과 같은 계열의 밝은 초록 -->
     <SolidColorBrush x:Key="OverlayExpGainAccentBrush" Color="#FF22E84A"/>
-    <SolidColorBrush x:Key="OverlayDangerAccentBrush" Color="#FFE05252"/>
-    <SolidColorBrush x:Key="OverlayLoadingAccentBrush" Color="#FF0CD29D"/>
+    <SolidColorBrush x:Key="OverlayDangerAccentBrush" Color="#FFE5505F"/>
+    <SolidColorBrush x:Key="OverlayLoadingAccentBrush" Color="{StaticResource AccentColor}"/>
     <SolidColorBrush x:Key="OverlayShoutBorderBrush" Color="#E0FFB347"/>
     <SolidColorBrush x:Key="OverlayShoutFillBrush" Color="#FFB347"/>
-    <SolidColorBrush x:Key="OverlayLoadingMaskBrush" Color="#AA0E1412"/>
+    <SolidColorBrush x:Key="OverlayLoadingMaskBrush" Color="#AA0E0F24"/>
     <SolidColorBrush x:Key="MenuButtonHoverBrush" Color="#1AFFFFFF"/>
     <SolidColorBrush x:Key="MenuButtonPressedBrush" Color="#2AFFFFFF"/>
-    <SolidColorBrush x:Key="OverlayAccentTextBrush" Color="#FF0CD29D"/>
+    <SolidColorBrush x:Key="OverlayAccentTextBrush" Color="{StaticResource AccentColor}"/>
+    <!-- 달력의 토 · 일 -->
+    <SolidColorBrush x:Key="SaturdayTextBrush" Color="#FF7EC8FF"/>
+    <SolidColorBrush x:Key="SundayTextBrush" Color="#FFFF6B6B"/>
 
     <!-- Control brushes -->
-    <SolidColorBrush x:Key="ButtonTextBrush" Color="#FFE8EAE9"/>
-    <SolidColorBrush x:Key="InputFieldBackgroundBrush" Color="#FF0D1210"/>
-    <SolidColorBrush x:Key="InputFieldBorderBrush" Color="#FF2A332E"/>
-    <SolidColorBrush x:Key="SeparatorBrush" Color="#FF1E2622"/>
-    <SolidColorBrush x:Key="ControlBorderBrush" Color="#FF2E3833"/>
-    <SolidColorBrush x:Key="ControlHoverBorderBrush" Color="#FF0CD29D"/>
-    <SolidColorBrush x:Key="DangerButtonBackgroundBrush" Color="#59E05252"/>
-    <SolidColorBrush x:Key="ToggleTrackOffBrush" Color="#FF2A332E"/>
-    <SolidColorBrush x:Key="ToggleTrackBorderBrush" Color="#FF3A4640"/>
-    <SolidColorBrush x:Key="ToggleTrackHoverBorderBrush" Color="#FF0CD29D"/>
-    <SolidColorBrush x:Key="ToggleTrackOnBrush" Color="#FF0CD29D"/>
-    <SolidColorBrush x:Key="ToggleTrackOnBorderBrush" Color="#FF0AA97F"/>
-    <SolidColorBrush x:Key="ToggleThumbBrush" Color="#FFE8EAE9"/>
-    <SolidColorBrush x:Key="ComboFieldBackgroundBrush" Color="#FF0D1210"/>
-    <SolidColorBrush x:Key="ComboFieldBorderBrush" Color="#FF2A332E"/>
-    <SolidColorBrush x:Key="ComboFieldHoverBorderBrush" Color="#FF0CD29D"/>
-    <SolidColorBrush x:Key="ComboFieldOpenBorderBrush" Color="#FF0AA97F"/>
-    <SolidColorBrush x:Key="ComboFieldTextBrush" Color="#FFE8EAE9"/>
-    <SolidColorBrush x:Key="ComboPopupBackgroundBrush" Color="#FF121815"/>
-    <SolidColorBrush x:Key="ComboItemTextBrush" Color="#FFD4D8D6"/>
-    <SolidColorBrush x:Key="ComboItemHoverBrush" Color="#FF1E2622"/>
-    <SolidColorBrush x:Key="ComboItemSelectedBrush" Color="#330CD29D"/>
-    <SolidColorBrush x:Key="SimButtonBackgroundBrush" Color="#FF0E8F6C"/>
-    <SolidColorBrush x:Key="SimButtonBorderBrush" Color="#FF0AA97F"/>
-    <SolidColorBrush x:Key="SimButtonHoverBrush" Color="#FF12A67E"/>
-    <SolidColorBrush x:Key="SimButtonPressedBrush" Color="#FF0B7A5D"/>
+    <SolidColorBrush x:Key="ButtonTextBrush" Color="{StaticResource TextColor}"/>
+    <SolidColorBrush x:Key="InputFieldBackgroundBrush" Color="#FF0C0D20"/>
+    <SolidColorBrush x:Key="InputFieldBorderBrush" Color="#FF3B3873"/>
+    <SolidColorBrush x:Key="SeparatorBrush" Color="#FF29284F"/>
+    <SolidColorBrush x:Key="ControlBorderBrush" Color="#FF45427F"/>
+    <SolidColorBrush x:Key="ControlHoverBorderBrush" Color="{StaticResource AccentColor}"/>
+    <SolidColorBrush x:Key="DangerButtonBackgroundBrush" Color="#59E5505F"/>
+    <SolidColorBrush x:Key="ToggleTrackOffBrush" Color="#FF34325F"/>
+    <SolidColorBrush x:Key="ToggleTrackBorderBrush" Color="#FF4A4786"/>
+    <SolidColorBrush x:Key="ToggleTrackHoverBorderBrush" Color="{StaticResource AccentColor}"/>
+    <SolidColorBrush x:Key="ToggleTrackOnBrush" Color="{StaticResource AccentColor}"/>
+    <SolidColorBrush x:Key="ToggleTrackOnBorderBrush" Color="#FF1FA87B"/>
+    <SolidColorBrush x:Key="ToggleThumbBrush" Color="{StaticResource TextColor}"/>
+    <SolidColorBrush x:Key="SliderThumbBrush" Color="{StaticResource TextColor}"/>
+    <SolidColorBrush x:Key="ComboFieldBackgroundBrush" Color="#FF0C0D20"/>
+    <SolidColorBrush x:Key="ComboFieldBorderBrush" Color="#FF3B3873"/>
+    <SolidColorBrush x:Key="ComboFieldHoverBorderBrush" Color="{StaticResource AccentColor}"/>
+    <SolidColorBrush x:Key="ComboFieldOpenBorderBrush" Color="#FF1FA87B"/>
+    <SolidColorBrush x:Key="ComboFieldTextBrush" Color="{StaticResource TextColor}"/>
+    <SolidColorBrush x:Key="ComboPopupBackgroundBrush" Color="#FF16172F"/>
+    <SolidColorBrush x:Key="ComboItemTextBrush" Color="#FFDCDAEF"/>
+    <SolidColorBrush x:Key="ComboItemHoverBrush" Color="#FF29284F"/>
+    <SolidColorBrush x:Key="ComboItemSelectedBrush" Color="#332FD8A0"/>
+    <SolidColorBrush x:Key="SimButtonBackgroundBrush" Color="#FF127053"/>
+    <SolidColorBrush x:Key="SimButtonBorderBrush" Color="#FF1FA87B"/>
+    <SolidColorBrush x:Key="SimButtonHoverBrush" Color="#FF15805F"/>
+    <SolidColorBrush x:Key="SimButtonPressedBrush" Color="#FF0F5E46"/>
 
     <!-- Converters (Legacy) -->
     <BooleanToVisibilityConverter x:Key="BooleanToVisibilityConverter"/>
 
-    <!-- 버프 타일: 아이콘 + 오른쪽에 남은 시간. 판 위에 올려 게임 화면과 상관없이 읽힌다.
+    <!-- 버프 타일: 아이콘 + 남은 시간. 3분 아래는 주황, 1분 아래는 빨강 (BuffDisplayItem.Urgency).
          버프 추적창(BuffTrackerWindow)과 위치 조정용 도우미 창(BuffTrackerHelperWindow)이 같이 쓴다. -->
     <DataTemplate x:Key="BuffTileTemplate">
-        <StackPanel Orientation="Horizontal"
-                    Margin="0,0,12,5"
-                    ToolTip="{Binding DisplayName}">
-            <Border Width="26"
-                    Height="26"
-                    CornerRadius="5"
-                    Background="{DynamicResource OverlayBuffTileBackgroundBrush}"
-                    BorderBrush="{Binding AccentBrush}"
-                    BorderThickness="1">
+        <Border x:Name="Tile"
+                Height="32"
+                MinWidth="72"
+                CornerRadius="9"
+                Background="{DynamicResource OverlayTileBackgroundBrush}"
+                Padding="4,0,9,0"
+                Margin="0,2,4,2"
+                ToolTip="{Binding DisplayName}">
+            <StackPanel Orientation="Horizontal">
                 <Image Source="{Binding IconSource}"
+                       Width="24"
+                       Height="24"
                        Stretch="Uniform"
-                       Margin="2"/>
-            </Border>
-            <TextBlock Text="{Binding RemainingText}"
-                       Foreground="{DynamicResource TextBrush}"
-                       FontSize="13"
-                       FontWeight="SemiBold"
-                       VerticalAlignment="Center"
-                       Margin="7,0,0,0"/>
-        </StackPanel>
+                       VerticalAlignment="Center"/>
+                <TextBlock x:Name="Remaining"
+                           Text="{Binding RemainingText}"
+                           Foreground="{DynamicResource TextBrush}"
+                           FontSize="13"
+                           FontWeight="SemiBold"
+                           VerticalAlignment="Center"
+                           Margin="6,0,0,0"/>
+            </StackPanel>
+        </Border>
+        <DataTemplate.Triggers>
+            <DataTrigger Binding="{Binding Urgency}" Value="Soon">
+                <Setter TargetName="Tile" Property="Background" Value="#47F5A623"/>
+                <Setter TargetName="Remaining" Property="Foreground" Value="{DynamicResource OverlayWarningBorderBrush}"/>
+            </DataTrigger>
+            <DataTrigger Binding="{Binding Urgency}" Value="Last">
+                <Setter TargetName="Tile" Property="Background" Value="#52FF6B79"/>
+                <Setter TargetName="Remaining" Property="Foreground" Value="{DynamicResource OverlayDangerTextBrush}"/>
+            </DataTrigger>
+        </DataTemplate.Triggers>
     </DataTemplate>
 
-    <!-- Tab Button Style: EUI식 — 활성 탭은 하단 2px 민트 밑줄 + 밝은 텍스트, 비활성은 회색 -->
+    <!-- 채팅 창 탭 줄(메인 · 서브 공통): 얇은 띠. 채팅 위에 겹쳐 뜨므로 높이가 곧 가려지는 줄 수다 -->
+    <Style x:Key="ChatTabStripStyle" TargetType="Border">
+        <Setter Property="Height" Value="28"/>
+        <Setter Property="VerticalAlignment" Value="Top"/>
+        <Setter Property="Background" Value="{DynamicResource OverlayHeaderBackgroundBrush}"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource ControlBorderBrush}"/>
+        <Setter Property="BorderThickness" Value="0,0,0,1"/>
+        <Setter Property="CornerRadius" Value="8,8,0,0"/>
+    </Style>
+
+    <!-- 채팅 창 탭: 글자 폭만큼만 차지하고, 탭마다 테두리 있는 버튼이며 고른 탭만 진한 초록으로 채운다 -->
     <Style x:Key="TabButtonStyle" TargetType="RadioButton">
-        <Setter Property="Background" Value="Transparent"/>
-        <Setter Property="Foreground" Value="{DynamicResource OverlaySubtleTextBrush}"/>
-        <Setter Property="Height" Value="30"/>
-        <Setter Property="Margin" Value="2,4"/>
+        <Setter Property="Background" Value="{DynamicResource OverlaySurfaceAltBackgroundBrush}"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource ChatTabBorderBrush}"/>
+        <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
+        <Setter Property="FontSize" Value="12"/>
+        <Setter Property="Height" Value="22"/>
+        <Setter Property="Margin" Value="1.5,0"/>
+        <Setter Property="Padding" Value="5,0"/>
+        <Setter Property="VerticalAlignment" Value="Center"/>
+        <Setter Property="Cursor" Value="Hand"/>
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="RadioButton">
                     <Border x:Name="BtnBorder"
                             Background="{TemplateBinding Background}"
-                            CornerRadius="0"
-                            BorderThickness="0,0,0,2"
-                            BorderBrush="Transparent">
+                            CornerRadius="5"
+                            BorderThickness="1"
+                            BorderBrush="{TemplateBinding BorderBrush}"
+                            Padding="{TemplateBinding Padding}">
                         <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
                     </Border>
                     <ControlTemplate.Triggers>
@@ -140,10 +203,8 @@
                             <Setter TargetName="BtnBorder" Property="Background" Value="{DynamicResource OverlayTabHoverBrush}"/>
                         </Trigger>
                         <Trigger Property="IsChecked" Value="True">
-                            <Setter TargetName="BtnBorder" Property="Background" Value="{DynamicResource OverlayTabSelectedBrush}"/>
+                            <Setter TargetName="BtnBorder" Property="Background" Value="{DynamicResource ChatTabSelectedBackgroundBrush}"/>
                             <Setter TargetName="BtnBorder" Property="BorderBrush" Value="{DynamicResource OverlayTabSelectedBorderBrush}"/>
-                            <Setter Property="Foreground" Value="{DynamicResource ButtonTextBrush}"/>
-                            <Setter Property="FontWeight" Value="Bold"/>
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
@@ -152,19 +213,23 @@
     </Style>
 
     <Style x:Key="TabActionButtonStyle" TargetType="Button">
-        <Setter Property="Background" Value="Transparent"/>
+        <Setter Property="Background" Value="{DynamicResource OverlaySurfaceAltBackgroundBrush}"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource ChatTabBorderBrush}"/>
         <Setter Property="Foreground" Value="{DynamicResource ButtonTextBrush}"/>
-        <Setter Property="Height" Value="30"/>
-        <Setter Property="Margin" Value="2,4"/>
+        <Setter Property="FontSize" Value="15"/>
+        <Setter Property="Height" Value="22"/>
+        <Setter Property="Width" Value="24"/>
+        <Setter Property="VerticalAlignment" Value="Center"/>
+        <Setter Property="Margin" Value="0,0,3,0"/>
         <Setter Property="Cursor" Value="Hand"/>
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="Button">
                     <Border x:Name="BtnBorder"
                             Background="{TemplateBinding Background}"
-                            CornerRadius="8"
+                            CornerRadius="5"
                             BorderThickness="1"
-                            BorderBrush="Transparent">
+                            BorderBrush="{TemplateBinding BorderBrush}">
                         <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
                     </Border>
                     <ControlTemplate.Triggers>
@@ -234,7 +299,7 @@
                             <ColumnDefinition Width="*"/>
                             <ColumnDefinition Width="Auto"/>
                         </Grid.ColumnDefinitions>
-                        <ScrollContentPresenter Grid.Column="0" Margin="{TemplateBinding Padding}"/>
+                        <ScrollContentPresenter x:Name="Presenter" Grid.Column="0" Margin="{TemplateBinding Padding}"/>
                         <ScrollBar x:Name="PART_VerticalScrollBar"
                                    Grid.Column="1"
                                    Value="{Binding VerticalOffset, Mode=OneWay, RelativeSource={RelativeSource TemplatedParent}}"
@@ -242,6 +307,12 @@
                                    ViewportSize="{TemplateBinding ViewportHeight}"
                                    Visibility="{TemplateBinding ComputedVerticalScrollBarVisibility}"/>
                     </Grid>
+                    <ControlTemplate.Triggers>
+                        <!-- 입력 칸 안쪽: 글 상자가 스스로 스크롤해야 VerticalContentAlignment 가 먹는다 -->
+                        <Trigger Property="Name" Value="PART_ContentHost">
+                            <Setter TargetName="Presenter" Property="CanContentScroll" Value="True"/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
                 </ControlTemplate>
             </Setter.Value>
         </Setter>
@@ -249,7 +320,7 @@
 
     <!-- Secondary Button Style -->
     <Style x:Key="SecondaryButtonStyle" TargetType="Button">
-        <Setter Property="Background" Value="{DynamicResource OverlayTabHoverBrush}"/>
+        <Setter Property="Background" Value="{DynamicResource OverlayTileEvenPillBrush}"/>
         <Setter Property="Foreground" Value="{DynamicResource ButtonTextBrush}"/>
         <Setter Property="Height" Value="32"/>
         <Setter Property="Padding" Value="15,8"/>
@@ -258,18 +329,50 @@
             <Setter.Value>
                 <ControlTemplate TargetType="Button">
                     <Border Background="{TemplateBinding Background}"
-                            CornerRadius="4"
-                            BorderThickness="1"
-                            BorderBrush="{DynamicResource ControlBorderBrush}"
+                            CornerRadius="8"
                             Padding="{TemplateBinding Padding}">
                         <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter Property="Background" Value="{DynamicResource OverlayTabSelectedBrush}"/>
+                            <Setter Property="Background" Value="{DynamicResource OverlayTileHoverBrush}"/>
                         </Trigger>
                         <Trigger Property="IsPressed" Value="True">
                             <Setter Property="Background" Value="{DynamicResource OverlayTabSelectedBorderBrush}"/>
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter Property="Opacity" Value="0.45"/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- 주 단추: 창에서 하나뿐인 대표 동작 (민트 바탕 + 어두운 글자) -->
+    <Style x:Key="PrimaryButtonStyle" TargetType="Button">
+        <Setter Property="Background" Value="{DynamicResource AccentBrush}"/>
+        <Setter Property="Foreground" Value="{DynamicResource OnAccentTextBrush}"/>
+        <Setter Property="FontWeight" Value="Bold"/>
+        <Setter Property="Height" Value="32"/>
+        <Setter Property="Padding" Value="15,0"/>
+        <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Grid>
+                        <Border x:Name="Face" Background="{TemplateBinding Background}" CornerRadius="8"/>
+                        <ContentPresenter Margin="{TemplateBinding Padding}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Face" Property="Opacity" Value="0.88"/>
+                        </Trigger>
+                        <Trigger Property="IsPressed" Value="True">
+                            <Setter TargetName="Face" Property="Opacity" Value="0.7"/>
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter Property="Opacity" Value="0.45"/>
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
@@ -292,8 +395,7 @@
         <Setter Property="FontWeight" Value="Bold"/>
     </Style>
 
-    <!-- 알약 칩 버튼 (던전 타이머 창 · 기록 추이 창 공통 모양). 평소엔 테두리만, Tag="Selected"이면 민트 물결 배경 + 민트 테두리.
-         글자는 어느 상태든 글자 색(흐림 → 본문)만 쓴다. -->
+    <!-- 알약 버튼: 테두리 없이 타일 색으로 채운다. Tag="Selected"이면 민트로 채운다 -->
     <Style x:Key="OverlayChipButtonStyle" TargetType="Button">
         <Setter Property="Height" Value="24"/>
         <Setter Property="MinWidth" Value="28"/>
@@ -302,8 +404,7 @@
         <Setter Property="VerticalAlignment" Value="Center"/>
         <Setter Property="HorizontalContentAlignment" Value="Center"/>
         <Setter Property="Foreground" Value="{DynamicResource OverlayMutedTextBrush}"/>
-        <Setter Property="Background" Value="Transparent"/>
-        <Setter Property="BorderBrush" Value="{DynamicResource ControlBorderBrush}"/>
+        <Setter Property="Background" Value="{DynamicResource OverlayTileEvenPillBrush}"/>
         <Setter Property="FontSize" Value="12"/>
         <Setter Property="SnapsToDevicePixels" Value="True"/>
         <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
@@ -312,24 +413,21 @@
                 <ControlTemplate TargetType="Button">
                     <Border x:Name="ChipBorder"
                             Background="{TemplateBinding Background}"
-                            BorderBrush="{TemplateBinding BorderBrush}"
-                            BorderThickness="1"
-                            CornerRadius="12"
+                            CornerRadius="8"
                             Padding="{TemplateBinding Padding}">
                         <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="Center"/>
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="ChipBorder" Property="Background" Value="{DynamicResource OverlayTabHoverBrush}"/>
+                            <Setter TargetName="ChipBorder" Property="Background" Value="{DynamicResource OverlayTileHoverBrush}"/>
                             <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
                         </Trigger>
                         <Trigger Property="IsPressed" Value="True">
                             <Setter TargetName="ChipBorder" Property="Background" Value="{DynamicResource OverlayTabSelectedBrush}"/>
                         </Trigger>
                         <Trigger Property="Tag" Value="Selected">
-                            <Setter TargetName="ChipBorder" Property="Background" Value="{DynamicResource OverlayTabSelectedBrush}"/>
-                            <Setter TargetName="ChipBorder" Property="BorderBrush" Value="{DynamicResource OverlayTabSelectedBorderBrush}"/>
-                            <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
+                            <Setter TargetName="ChipBorder" Property="Background" Value="{DynamicResource AccentBrush}"/>
+                            <Setter Property="Foreground" Value="{DynamicResource OnAccentTextBrush}"/>
                             <Setter Property="FontWeight" Value="SemiBold"/>
                         </Trigger>
                         <Trigger Property="IsEnabled" Value="False">
@@ -341,18 +439,273 @@
         </Setter>
     </Style>
 
-    <!-- 세로 목록용 칩: 평소엔 테두리 없이 글자만(목록이 무거워지지 않게), 고른 항목만 알약으로 드러난다 -->
+    <!-- 세로 목록용 칩: 평소엔 바탕 없이 글자만(목록이 무거워지지 않게), 고른 항목만 알약으로 드러난다 -->
     <Style x:Key="OverlayNavChipButtonStyle" TargetType="Button" BasedOn="{StaticResource OverlayChipButtonStyle}">
-        <Setter Property="BorderBrush" Value="Transparent"/>
+        <Setter Property="Background" Value="Transparent"/>
         <Setter Property="HorizontalContentAlignment" Value="Left"/>
         <Setter Property="HorizontalAlignment" Value="Stretch"/>
     </Style>
 
-    <!-- 창 닫기 버튼: 한글 [닫기] 텍스트 버튼 (일간/주간 컨텐츠 창과 동일한 형태).
-         텍스트는 템플릿에 고정되어 있으므로 사용처의 Content("X" 등)는 무시된다. -->
+    <!-- 타일 창의 글자 버튼: 테두리 없이 글자만, 올리면 바탕이 옅게 깔린다 -->
+    <Style x:Key="TilePlainButtonStyle" TargetType="Button">
+        <Setter Property="Padding" Value="7,3"/>
+        <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="Focusable" Value="False"/>
+        <Setter Property="VerticalAlignment" Value="Center"/>
+        <Setter Property="Foreground" Value="{DynamicResource OverlayMutedTextBrush}"/>
+        <Setter Property="Background" Value="Transparent"/>
+        <Setter Property="FontSize" Value="13"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Border x:Name="Body" Background="{TemplateBinding Background}" CornerRadius="8" Padding="{TemplateBinding Padding}">
+                        <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="Center"/>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Body" Property="Background" Value="{DynamicResource OverlayTabHoverBrush}"/>
+                            <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter TargetName="Body" Property="Opacity" Value="0.35"/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- 여럿 가운데 하나를 고르는 알약 버튼: 고른 것(Tag=Selected)은 민트로 채운다 -->
+    <Style x:Key="TileChoiceButtonStyle" TargetType="Button">
+        <Setter Property="Height" Value="28"/>
+        <Setter Property="Padding" Value="13,0,13,1"/>
+        <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="Focusable" Value="False"/>
+        <Setter Property="FontSize" Value="12"/>
+        <Setter Property="FontWeight" Value="SemiBold"/>
+        <Setter Property="Foreground" Value="{DynamicResource OverlayMutedTextBrush}"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Border x:Name="Body" Background="Transparent" CornerRadius="9" Padding="{TemplateBinding Padding}">
+                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Body" Property="Background" Value="{DynamicResource OverlayTileHoverBrush}"/>
+                            <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
+                        </Trigger>
+                        <Trigger Property="Tag" Value="Selected">
+                            <Setter TargetName="Body" Property="Background" Value="{DynamicResource AccentBrush}"/>
+                            <Setter Property="Foreground" Value="{DynamicResource OnAccentTextBrush}"/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- 창 위쪽의 탭: 타일 바탕 위에 나란히, 고른 탭은 민트로 채운다 -->
+    <Style x:Key="TileTabStyle" TargetType="RadioButton">
+        <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="Focusable" Value="False"/>
+        <Setter Property="Height" Value="34"/>
+        <Setter Property="FontSize" Value="13"/>
+        <Setter Property="FontWeight" Value="SemiBold"/>
+        <Setter Property="Foreground" Value="{DynamicResource OverlayMutedTextBrush}"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="RadioButton">
+                    <Border x:Name="Body" Background="Transparent" CornerRadius="9">
+                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Body" Property="Background" Value="{DynamicResource OverlayTileHoverBrush}"/>
+                            <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
+                        </Trigger>
+                        <Trigger Property="IsChecked" Value="True">
+                            <Setter TargetName="Body" Property="Background" Value="{DynamicResource AccentBrush}"/>
+                            <Setter Property="Foreground" Value="{DynamicResource OnAccentTextBrush}"/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- 누르면 아래로 설정 상자(Popup)가 펼쳐지는 단추 -->
+    <Style x:Key="TileDropButtonStyle" TargetType="ToggleButton">
+        <Setter Property="Height" Value="30"/>
+        <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="Focusable" Value="False"/>
+        <Setter Property="VerticalAlignment" Value="Center"/>
+        <Setter Property="Foreground" Value="{DynamicResource OverlayInfoTextBrush}"/>
+        <Setter Property="FontSize" Value="12"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ToggleButton">
+                    <Border x:Name="Body" Background="{DynamicResource OverlayTileBackgroundBrush}" CornerRadius="9" Padding="12,0,10,0">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <ContentPresenter VerticalAlignment="Center"/>
+                            <TextBlock Text="&#xE70D;" FontFamily="Segoe MDL2 Assets" FontSize="8" Margin="7,1,0,0" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Body" Property="Background" Value="{DynamicResource OverlayTileHoverBrush}"/>
+                        </Trigger>
+                        <Trigger Property="IsChecked" Value="True">
+                            <Setter TargetName="Body" Property="Background" Value="{DynamicResource OverlayTileHoverBrush}"/>
+                            <!-- 펼친 채로 다시 누르면 상자가 닫히기만 하고 도로 열리지 않게 한다 -->
+                            <Setter Property="IsHitTestVisible" Value="False"/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <Style x:Key="TileDropPanelStyle" TargetType="Border">
+        <Setter Property="TextOptions.TextHintingMode" Value="{DynamicResource AppTextHintingMode}"/>
+        <Setter Property="Background" Value="{DynamicResource ComboPopupBackgroundBrush}"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource OverlayCardBorderBrush}"/>
+        <Setter Property="BorderThickness" Value="1"/>
+        <Setter Property="CornerRadius" Value="12"/>
+        <Setter Property="Padding" Value="16,12"/>
+    </Style>
+    <Style x:Key="TileDropLabelStyle" TargetType="TextBlock">
+        <Setter Property="Foreground" Value="{DynamicResource OverlayInfoTextBrush}"/>
+        <Setter Property="FontSize" Value="12"/>
+        <Setter Property="VerticalAlignment" Value="Center"/>
+    </Style>
+
+    <!-- 타일 하나를 통째로 누르는 버튼 -->
+    <Style x:Key="TileActionButtonStyle" TargetType="Button">
+        <Setter Property="Height" Value="36"/>
+        <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="Focusable" Value="False"/>
+        <Setter Property="Foreground" Value="{DynamicResource OverlayInfoTextBrush}"/>
+        <Setter Property="FontSize" Value="13"/>
+        <Setter Property="FontWeight" Value="SemiBold"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Border x:Name="Body" Background="{DynamicResource OverlayTileBackgroundBrush}" CornerRadius="12">
+                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Body" Property="Background" Value="{DynamicResource OverlayTileHoverBrush}"/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- 가로 슬라이더: 지나온 쪽은 민트, 손잡이는 둥근 흰 점 -->
+    <Style x:Key="SliderTrackButtonStyle" TargetType="RepeatButton">
+        <Setter Property="Focusable" Value="False"/>
+        <Setter Property="IsTabStop" Value="False"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="RepeatButton">
+                    <!-- 막대는 얇지만 위아래로 조금 벗어나 눌러도 잡히게 투명 바탕을 둔다 -->
+                    <Border Background="Transparent">
+                        <Border Height="4" CornerRadius="2" VerticalAlignment="Center" Background="{TemplateBinding Background}"/>
+                    </Border>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style x:Key="MintSliderStyle" TargetType="Slider">
+        <Setter Property="MinHeight" Value="18"/>
+        <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Slider">
+                    <Track x:Name="PART_Track" VerticalAlignment="Center" Height="18">
+                        <Track.DecreaseRepeatButton>
+                            <RepeatButton Command="{x:Static Slider.DecreaseLarge}" Style="{StaticResource SliderTrackButtonStyle}"
+                                          Background="{DynamicResource ToggleTrackOnBorderBrush}"/>
+                        </Track.DecreaseRepeatButton>
+                        <Track.IncreaseRepeatButton>
+                            <RepeatButton Command="{x:Static Slider.IncreaseLarge}" Style="{StaticResource SliderTrackButtonStyle}"
+                                          Background="{DynamicResource ToggleTrackBorderBrush}"/>
+                        </Track.IncreaseRepeatButton>
+                        <Track.Thumb>
+                            <Thumb Width="12" Height="12" Focusable="False">
+                                <Thumb.Template>
+                                    <ControlTemplate TargetType="Thumb">
+                                        <Ellipse x:Name="Dot" Fill="{DynamicResource SliderThumbBrush}"/>
+                                        <ControlTemplate.Triggers>
+                                            <Trigger Property="IsMouseOver" Value="True">
+                                                <Setter TargetName="Dot" Property="Fill" Value="{DynamicResource ToggleTrackOnBrush}"/>
+                                            </Trigger>
+                                        </ControlTemplate.Triggers>
+                                    </ControlTemplate>
+                                </Thumb.Template>
+                            </Thumb>
+                        </Track.Thumb>
+                    </Track>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter TargetName="PART_Track" Property="Opacity" Value="0.45"/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- 얇은 진행 막대 -->
+    <Style x:Key="ThinProgressBarStyle" TargetType="ProgressBar">
+        <Setter Property="Height" Value="4"/>
+        <Setter Property="Background" Value="{DynamicResource ToggleTrackBorderBrush}"/>
+        <Setter Property="Foreground" Value="{DynamicResource OverlayAccentTextBrush}"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ProgressBar">
+                    <Grid>
+                        <Border x:Name="PART_Track" Background="{TemplateBinding Background}" CornerRadius="2"/>
+                        <Border x:Name="PART_Indicator" Background="{TemplateBinding Foreground}" CornerRadius="2" HorizontalAlignment="Left"/>
+                    </Grid>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- 불투명 창의 공용 머리 줄: 띠나 선 없이 바탕 위에 이름과 닫기만 놓는다 -->
+    <Style x:Key="WindowTitleBarStyle" TargetType="Border">
+        <Setter Property="Background" Value="Transparent"/>
+        <Setter Property="Padding" Value="16,0,8,0"/>
+        <Setter Property="Cursor" Value="SizeAll"/>
+    </Style>
+
+    <Style x:Key="WindowTitleIconStyle" TargetType="Image">
+        <Setter Property="Source" Value="/TWChatOverlay;component/favicon.ico"/>
+        <Setter Property="Width" Value="20"/>
+        <Setter Property="Height" Value="20"/>
+        <Setter Property="Margin" Value="0,0,9,0"/>
+        <Setter Property="VerticalAlignment" Value="Center"/>
+        <Setter Property="RenderOptions.BitmapScalingMode" Value="HighQuality"/>
+    </Style>
+
+    <Style x:Key="WindowTitleTextStyle" TargetType="TextBlock">
+        <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
+        <Setter Property="FontSize" Value="13"/>
+        <Setter Property="FontWeight" Value="Bold"/>
+        <Setter Property="VerticalAlignment" Value="Center"/>
+    </Style>
+
+    <!-- 창 닫기 버튼 ✕. 그림은 템플릿에 고정되어 있어 사용처의 Content는 무시된다. -->
     <Style x:Key="WindowCloseButtonStyle" TargetType="Button">
-        <Setter Property="Height" Value="22"/>
-        <Setter Property="MinWidth" Value="40"/>
+        <Setter Property="Height" Value="26"/>
+        <Setter Property="Width" Value="28"/>
+        <Setter Property="ToolTip" Value="닫기"/>
+        <Setter Property="AutomationProperties.Name" Value="닫기"/>
+        <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
         <Setter Property="Cursor" Value="Hand"/>
         <Setter Property="HorizontalAlignment" Value="Right"/>
         <Setter Property="VerticalAlignment" Value="Center"/>
@@ -360,29 +713,100 @@
             <Setter.Value>
                 <ControlTemplate TargetType="Button">
                     <Border x:Name="ButtonBorder"
-                            Background="{DynamicResource OverlayTabHoverBrush}"
-                            BorderBrush="{DynamicResource ControlBorderBrush}"
-                            BorderThickness="1"
-                            CornerRadius="4"
-                            Padding="8,0">
-                        <TextBlock x:Name="Glyph"
-                                   Text="닫기"
-                                   FontSize="11"
-                                   Foreground="{DynamicResource ButtonTextBrush}"
-                                   HorizontalAlignment="Center"
-                                   VerticalAlignment="Center"/>
+                            Background="Transparent"
+                            CornerRadius="5">
+                        <Path x:Name="Glyph"
+                              Data="M 0,0 L 10,10 M 10,0 L 0,10"
+                              Stroke="{DynamicResource OverlayLabelTextBrush}"
+                              StrokeThickness="1.4"
+                              StrokeStartLineCap="Round"
+                              StrokeEndLineCap="Round"
+                              Width="10"
+                              Height="10"
+                              HorizontalAlignment="Center"
+                              VerticalAlignment="Center"/>
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="ButtonBorder" Property="Background" Value="{DynamicResource OverlayTabSelectedBrush}"/>
+                            <Setter TargetName="ButtonBorder" Property="Background" Value="{DynamicResource DangerButtonBackgroundBrush}"/>
+                            <Setter TargetName="Glyph" Property="Stroke" Value="{DynamicResource TextBrush}"/>
                         </Trigger>
                         <Trigger Property="IsPressed" Value="True">
-                            <Setter TargetName="ButtonBorder" Property="Background" Value="{DynamicResource OverlayTabSelectedBorderBrush}"/>
+                            <Setter TargetName="ButtonBorder" Property="Background" Value="{DynamicResource OverlayDangerAccentBrush}"/>
                         </Trigger>
                         <Trigger Property="IsEnabled" Value="False">
                             <Setter TargetName="ButtonBorder" Property="Opacity" Value="0.5"/>
                         </Trigger>
                     </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- 알림 공통 틀: 왼쪽 색 띠(BorderBrush) + 종류 이름 + 본문, 왼쪽 그림 · 오른쪽 버튼 자리 -->
+    <Style x:Key="ToastCardStyle" TargetType="views:ToastCard">
+        <Setter Property="BorderBrush" Value="{DynamicResource OverlayAccentBorderBrush}"/>
+        <Setter Property="HeaderBrush" Value="{Binding BorderBrush, RelativeSource={RelativeSource Self}}"/>
+        <Setter Property="TextBlock.TextAlignment" Value="Center"/>
+        <Setter Property="Padding" Value="16,7,16,8"/>
+        <Setter Property="MinHeight" Value="56"/>
+        <Setter Property="Focusable" Value="False"/>
+        <Setter Property="IsTabStop" Value="False"/>
+        <Setter Property="SnapsToDevicePixels" Value="True"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="views:ToastCard">
+                    <Grid>
+                        <Border Background="{DynamicResource OverlayWindowBackgroundBrush}"
+                                CornerRadius="12"/>
+                        <Border Background="{TemplateBinding BorderBrush}"
+                                Width="4"
+                                Margin="6,10"
+                                HorizontalAlignment="Left"
+                                CornerRadius="2"
+                                IsHitTestVisible="False"/>
+                        <Grid Margin="{TemplateBinding Padding}" VerticalAlignment="Center">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <ContentPresenter ContentSource="Leading" VerticalAlignment="Center"/>
+                            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                <TextBlock Text="{TemplateBinding Header}"
+                                           Foreground="{TemplateBinding HeaderBrush}"
+                                           FontSize="{TemplateBinding HeaderFontSize}"
+                                           FontWeight="SemiBold"
+                                           TextTrimming="CharacterEllipsis"
+                                           Margin="0,0,0,1"/>
+                                <ContentPresenter ContentSource="Content" HorizontalAlignment="Center"/>
+                            </StackPanel>
+                            <ContentPresenter Grid.Column="2" ContentSource="Trailing" VerticalAlignment="Center"/>
+                        </Grid>
+                    </Grid>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- 잠금 해제 때만 보이는 자리 표시: 민트 점선 상자 -->
+    <Style x:Key="ToastPlaceholderStyle" TargetType="ContentControl">
+        <Setter Property="Focusable" Value="False"/>
+        <Setter Property="IsTabStop" Value="False"/>
+        <Setter Property="TextBlock.TextAlignment" Value="Center"/>
+        <Setter Property="Padding" Value="14,6"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ContentControl">
+                    <Grid>
+                        <Rectangle Fill="{DynamicResource OverlayWindowBackgroundBrush}"
+                                   Stroke="{DynamicResource OverlayAccentBorderBrush}"
+                                   StrokeThickness="1.5"
+                                   StrokeDashArray="4 3"
+                                   RadiusX="8"
+                                   RadiusY="8"/>
+                        <ContentPresenter Margin="{TemplateBinding Padding}" VerticalAlignment="Center"/>
+                    </Grid>
                 </ControlTemplate>
             </Setter.Value>
         </Setter>
@@ -554,6 +978,7 @@
                                StaysOpen="False"
                                Panel.ZIndex="10000">
                             <Border x:Name="PopupBorder"
+                                    TextOptions.TextHintingMode="{DynamicResource AppTextHintingMode}"
                                     MinWidth="{Binding ActualWidth, RelativeSource={RelativeSource TemplatedParent}}"
                                     MaxHeight="{TemplateBinding MaxDropDownHeight}"
                                     Background="{DynamicResource ComboPopupBackgroundBrush}"
@@ -576,9 +1001,80 @@
         </Setter>
     </Style>
 
+    <!-- 값을 직접 적을 수 있는 콤보박스 (IsEditable="True") -->
+    <Style x:Key="DarkEditableComboBoxStyle" TargetType="ComboBox" BasedOn="{StaticResource DarkComboBoxStyle}">
+        <Setter Property="IsEditable" Value="True"/>
+        <Setter Property="FontSize" Value="12"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ComboBox">
+                    <Grid>
+                        <Border x:Name="FieldBorder"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="1"
+                                CornerRadius="4"/>
+                        <DockPanel Margin="1">
+                            <ToggleButton DockPanel.Dock="Right"
+                                          Width="20"
+                                          Focusable="False"
+                                          ClickMode="Press"
+                                          IsChecked="{Binding IsDropDownOpen, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}">
+                                <ToggleButton.Template>
+                                    <ControlTemplate TargetType="ToggleButton">
+                                        <Border Background="Transparent">
+                                            <Path Data="M 0,0 L 4,4 L 8,0"
+                                                  Stroke="{DynamicResource ComboFieldTextBrush}"
+                                                  StrokeThickness="1.2"
+                                                  HorizontalAlignment="Center"
+                                                  VerticalAlignment="Center"/>
+                                        </Border>
+                                    </ControlTemplate>
+                                </ToggleButton.Template>
+                            </ToggleButton>
+                            <TextBox x:Name="PART_EditableTextBox"
+                                     Background="Transparent"
+                                     Foreground="{TemplateBinding Foreground}"
+                                     CaretBrush="{TemplateBinding Foreground}"
+                                     BorderThickness="0"
+                                     Padding="5,0,0,0"
+                                     VerticalContentAlignment="Center"/>
+                        </DockPanel>
+                        <Popup x:Name="PART_Popup"
+                               AllowsTransparency="True"
+                               Focusable="False"
+                               IsOpen="{TemplateBinding IsDropDownOpen}"
+                               Placement="Bottom">
+                            <Border TextOptions.TextHintingMode="{DynamicResource AppTextHintingMode}"
+                                    MinWidth="{Binding ActualWidth, RelativeSource={RelativeSource TemplatedParent}}"
+                                    MaxHeight="{TemplateBinding MaxDropDownHeight}"
+                                    Background="{DynamicResource ComboPopupBackgroundBrush}"
+                                    BorderBrush="{DynamicResource ComboFieldBorderBrush}"
+                                    BorderThickness="1"
+                                    SnapsToDevicePixels="True">
+                                <ScrollViewer CanContentScroll="True">
+                                    <ItemsPresenter KeyboardNavigation.DirectionalNavigation="Contained"/>
+                                </ScrollViewer>
+                            </Border>
+                        </Popup>
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="FieldBorder" Property="BorderBrush" Value="{DynamicResource ComboFieldHoverBorderBrush}"/>
+                        </Trigger>
+                        <Trigger Property="IsDropDownOpen" Value="True">
+                            <Setter TargetName="FieldBorder" Property="BorderBrush" Value="{DynamicResource ComboFieldOpenBorderBrush}"/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
     <!-- 오른쪽 메뉴 (채팅 표시의 복사·전체 선택) — 어두운 배경에 민트 강조 -->
     <Style x:Key="OverlayContextMenuStyle" TargetType="ContextMenu">
         <Setter Property="OverridesDefaultStyle" Value="True"/>
+        <Setter Property="TextOptions.TextHintingMode" Value="{DynamicResource AppTextHintingMode}"/>
         <Setter Property="HasDropShadow" Value="False"/>
         <Setter Property="SnapsToDevicePixels" Value="True"/>
         <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
@@ -694,6 +1190,24 @@
         </Setter>
     </Style>
 
+    <!-- 높이가 정해진 패널의 본문. 막대가 나타나면 그만큼 오른쪽 여백을 줄여 내용 폭을 그대로 둔다.
+         Focusable이 꺼져 있어야 빈 곳을 잡고 창을 끌 수 있다 -->
+    <Style x:Key="OverlayPanelScrollStyle" TargetType="ScrollViewer" BasedOn="{StaticResource OverlayScrollViewerStyle}">
+        <Style.Resources>
+            <!-- 윈도우 기본 막대 폭(17)이 최소 폭으로 걸려 막대가 두꺼워지지 않게 한다 -->
+            <sys:Double xmlns:sys="clr-namespace:System;assembly=mscorlib" x:Key="{x:Static SystemParameters.VerticalScrollBarWidthKey}">8</sys:Double>
+        </Style.Resources>
+        <Setter Property="Focusable" Value="False"/>
+        <Setter Property="Background" Value="Transparent"/>
+        <Setter Property="VerticalScrollBarVisibility" Value="Auto"/>
+        <Setter Property="Padding" Value="12,0,12,12"/>
+        <Style.Triggers>
+            <Trigger Property="ComputedVerticalScrollBarVisibility" Value="Visible">
+                <Setter Property="Padding" Value="12,0,4,12"/>
+            </Trigger>
+        </Style.Triggers>
+    </Style>
+
     <Style x:Key="CategoryButtonStyle" TargetType="Button">
         <Setter Property="Background" Value="Transparent"/>
         <Setter Property="Foreground" Value="{DynamicResource OverlayInfoTextBrush}"/>
@@ -736,7 +1250,7 @@
             <Setter.Value>
                 <ControlTemplate TargetType="Button">
                     <Border Background="{TemplateBinding Background}"
-                            CornerRadius="8"
+                            CornerRadius="4"
                             BorderBrush="{TemplateBinding BorderBrush}"
                             BorderThickness="1"
                             Padding="{TemplateBinding Padding}">

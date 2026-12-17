@@ -125,7 +125,7 @@ namespace TWChatOverlay.Services
                 _treasuryCurrentRun = run;
                 _treasurySessionStartedUtc = DateTime.UtcNow;
                 ConfigService.SaveDeferred(_settings);
-                Views.TreasurySummaryWindow.ShowOrUpdate(_settings, dungeon.TreasuryRunCounts.ToArray(), run);
+                Views.WeeklyStatsWindow.ShowTreasuryLive(_settings, dungeon.TreasuryRunCounts.ToArray(), run, isNewRun: true);
                 // 새 회차에 들어왔으니 지난 회차의 퇴장 예고는 지운다
                 Views.DungeonAlertWindow.HideAlert(Views.DungeonAlertSource.TreasuryExit);
                 return true;
@@ -140,7 +140,7 @@ namespace TWChatOverlay.Services
 
                 dungeon.TreasuryRunCounts[_treasuryCurrentRun - 1]++;
                 ConfigService.SaveDeferred(_settings);
-                Views.TreasurySummaryWindow.ShowOrUpdate(_settings, dungeon.TreasuryRunCounts.ToArray(), _treasuryCurrentRun);
+                Views.WeeklyStatsWindow.ShowTreasuryLive(_settings, dungeon.TreasuryRunCounts.ToArray(), _treasuryCurrentRun, isNewRun: false);
                 return true;
             }
 

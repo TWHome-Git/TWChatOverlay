@@ -386,41 +386,33 @@ namespace TWChatOverlay.Services
                 Topmost = true;
                 ResizeMode = ResizeMode.NoResize;
                 Width = DefaultWidth;
-                Height = 72;
+                Height = 56;
                 Title = title;
                 WindowFontService.Apply(this);
+                DarkScope.SetIsOn(this, true); // 실제 알림과 같은 색
 
                 var titleText = new TextBlock
                 {
                     Text = title,
                     FontSize = 15,
                     FontWeight = FontWeights.SemiBold,
-                    TextAlignment = TextAlignment.Center,
                 };
-                titleText.SetResourceReference(TextBlock.ForegroundProperty, "TextBrush");
+                titleText.SetResourceReference(TextBlock.ForegroundProperty, "OverlayTitleAccentTextBrush");
 
                 var subtitleText = new TextBlock
                 {
                     Text = subtitle,
-                    FontSize = 11,
-                    TextAlignment = TextAlignment.Center,
-                    Margin = new Thickness(0, 3, 0, 0),
+                    FontSize = 12,
+                    Margin = new Thickness(0, 1, 0, 0),
                 };
-                subtitleText.SetResourceReference(TextBlock.ForegroundProperty, "OverlayHintTextBrush");
+                subtitleText.SetResourceReference(TextBlock.ForegroundProperty, "OverlayLabelTextBrush");
 
                 var stack = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
                 stack.Children.Add(titleText);
                 stack.Children.Add(subtitleText);
 
-                var root = new Border
-                {
-                    BorderThickness = new Thickness(1.2),
-                    CornerRadius = new CornerRadius(8),
-                    Padding = new Thickness(16, 8, 16, 9),
-                    Child = stack,
-                };
-                root.SetResourceReference(Border.BackgroundProperty, "OverlayWindowBackgroundBrush");
-                root.SetResourceReference(Border.BorderBrushProperty, "OverlayAccentBorderBrush");
+                var root = new ContentControl { Content = stack };
+                root.SetResourceReference(StyleProperty, "ToastPlaceholderStyle");
                 Content = root;
 
                 // 드래그로 앵커 이동 — 이동 중에도 실제 알림들이 따라오도록 즉시 재정렬

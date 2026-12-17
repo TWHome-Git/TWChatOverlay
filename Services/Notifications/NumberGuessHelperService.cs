@@ -5,7 +5,7 @@ using TWChatOverlay.Models;
 namespace TWChatOverlay.Services
 {
     /// <summary>
-    /// 고대 렐릭의 성소 "숫자 맞추기(UP &amp; DOWN)" 미션 도우미 (2026-11-21 사용자 요청).
+    /// 고대 렐릭의 성소 "숫자 맞추기(UP &amp; DOWN)" 미션 도우미.
     /// 시스템 줄만 읽어 정답이 남아 있는 범위와 다음에 넣을 숫자를 던전 알림 창에 띄운다.
     ///
     ///   ★ 미션 목표 : 임의로 정해지는 1 ~ 50 사이의 미션 숫자를 맞추세요!   ← 시작 (범위는 줄에 적힌 대로)

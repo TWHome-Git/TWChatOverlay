@@ -2,127 +2,149 @@
         xmlns:ov="clr-namespace:TWChatOverlay.Views"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:services="clr-namespace:TWChatOverlay.Services"
         Title="외치기 로그"
         Height="640"
         Width="920"
         MinHeight="420"
         MinWidth="620"
-        Background="{DynamicResource OverlayShellBackgroundBrush}"
+        Background="Transparent"
+        AllowsTransparency="True"
         WindowStyle="None"
+        ShowInTaskbar="False"
         ResizeMode="CanResize">
-    <Border Margin="10"
-            Background="{DynamicResource OverlayShellBackgroundBrush}"
-            BorderBrush="{DynamicResource OverlayCardBorderBrush}"
-            BorderThickness="1"
-            CornerRadius="3">
+    <Border Background="{DynamicResource OverlayShellBackgroundBrush}" CornerRadius="14">
         <Grid>
             <Grid.RowDefinitions>
-                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="68"/>
                 <RowDefinition Height="*"/>
             </Grid.RowDefinitions>
 
-            <Border Grid.Row="0"
-                    Background="{DynamicResource OverlaySurfaceBackgroundBrush}"
-                    BorderBrush="{DynamicResource OverlayStrongBorderBrush}"
-                    BorderThickness="0,0,0,1"
-                    CornerRadius="4,4,0,0"
-                    Padding="10"
-                    MouseLeftButtonDown="TitleBar_MouseLeftButtonDown"
-                    Cursor="SizeAll">
-                <Grid>
-                    <TextBlock Text="외치기 로그"
-                               Foreground="{DynamicResource OverlayTitleAccentTextBrush}"
-                               FontSize="22"
-                               FontWeight="Bold"
-                               HorizontalAlignment="Center"
-                               VerticalAlignment="Center"/>
-                    <!-- 본문 폰트 크기 조절 -->
-                    <StackPanel Orientation="Horizontal"
-                                HorizontalAlignment="Left"
-                                VerticalAlignment="Center">
-                        <TextBlock Text="폰트"
-                                   Foreground="{DynamicResource OverlaySubtleTextBrush}"
-                                   FontSize="11"
-                                   VerticalAlignment="Center"
-                                   Margin="0,0,6,0"/>
-                        <Slider x:Name="FontSizeSlider"
-                                Width="90"
+            <!-- 머리: 창 이름 · 건수 위에 작게, 보고 있는 날짜를 크게. 오른쪽에 검색과 보기 설정 -->
+            <Border Background="Transparent" MouseLeftButtonDown="TitleBar_MouseLeftButtonDown">
+                <DockPanel Margin="20,8,11,0">
+                    <Button DockPanel.Dock="Right"
+                            VerticalAlignment="Center"
+                            Click="CloseButton_Click"
+                            Style="{StaticResource WindowCloseButtonStyle}"/>
+                    <ToggleButton x:Name="ViewButton" DockPanel.Dock="Right" Content="보기" ToolTip="글자 크기" Margin="8,0,8,0" Style="{StaticResource TileDropButtonStyle}"/>
+
+                    <Grid>
+                        <!-- 검색칸은 창이 좁아지면 함께 줄어든다 -->
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="0.01*"/>
+                            <ColumnDefinition Width="*" MaxWidth="248"/>
+                        </Grid.ColumnDefinitions>
+                        <StackPanel VerticalAlignment="Center">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="외치기 로그" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource OverlayMutedTextBrush}"/>
+                                <TextBlock x:Name="SearchInfo" FontSize="12" Margin="10,0,0,0" Foreground="{DynamicResource OverlayHintTextBrush}"/>
+                            </StackPanel>
+                            <StackPanel Orientation="Horizontal">
+                                <Button x:Name="BtnDate" Content="-" ToolTip="날짜 고르기" Margin="-6,0,4,0" Padding="6,0,6,2" FontSize="22" FontWeight="Bold" Foreground="{DynamicResource TextBrush}" Style="{StaticResource TilePlainButtonStyle}" Click="Date_Click"/>
+                                <Button x:Name="BtnPrev" Content="&#xE76B;" ToolTip="이전 날짜" FontFamily="Segoe MDL2 Assets" FontSize="11" Padding="8,7" Style="{StaticResource TilePlainButtonStyle}" Click="Prev_Click"/>
+                                <Button x:Name="BtnNext" Content="&#xE76C;" ToolTip="다음 날짜" FontFamily="Segoe MDL2 Assets" FontSize="11" Padding="8,7" Style="{StaticResource TilePlainButtonStyle}" Click="Next_Click"/>
+                            </StackPanel>
+                        </StackPanel>
+
+                        <Grid Grid.Column="2" Height="30" Margin="8,0,0,0">
+                            <Border CornerRadius="9" Background="{DynamicResource OverlayTileBackgroundBrush}"/>
+                            <TextBox x:Name="SearchBox"
+                                     VerticalContentAlignment="Center"
+                                     Padding="28,0,6,0"
+                                     FontSize="12"
+                                     Background="Transparent"
+                                     Foreground="{DynamicResource TextBrush}"
+                                     CaretBrush="{DynamicResource TextBrush}"
+                                     BorderThickness="0"
+                                     ToolTip="외치기 내용/닉네임 검색 (Esc: 지우기)"
+                                     TextChanged="SearchBox_TextChanged"
+                                     KeyDown="SearchBox_KeyDown"/>
+                            <TextBlock Text="&#xE721;"
+                                       FontFamily="Segoe MDL2 Assets"
+                                       FontSize="12"
+                                       Foreground="{DynamicResource OverlayHintTextBrush}"
+                                       Margin="11,0,0,0"
+                                       VerticalAlignment="Center"
+                                       IsHitTestVisible="False"/>
+                            <TextBlock Text="내용이나 아이디 검색"
+                                       FontSize="12"
+                                       Foreground="{DynamicResource OverlayHintTextBrush}"
+                                       Margin="31,0,0,0"
+                                       VerticalAlignment="Center"
+                                       IsHitTestVisible="False">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock">
+                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding Text.Length, ElementName=SearchBox}" Value="0">
+                                                <Setter Property="Visibility" Value="Visible"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
+                        </Grid>
+                    </Grid>
+                </DockPanel>
+            </Border>
+
+            <!-- 펼침 상자는 제목줄 밖에 둔다 — 안에 두면 상자의 빈 곳을 눌러도 창이 끌린다 -->
+            <Popup x:Name="ViewPopup" PlacementTarget="{Binding ElementName=ViewButton}" Placement="Bottom" VerticalOffset="6"
+                   AllowsTransparency="True" StaysOpen="False" IsOpen="{Binding IsChecked, ElementName=ViewButton, Mode=TwoWay}">
+                <Border Style="{StaticResource TileDropPanelStyle}">
+                    <DockPanel Width="220" Height="28">
+                        <TextBlock x:Name="FontSizeText" DockPanel.Dock="Right" Style="{StaticResource TileDropLabelStyle}"
+                                   Foreground="{DynamicResource OverlayAccentTextBrush}" FontWeight="SemiBold" Width="32" TextAlignment="Right"/>
+                        <Slider x:Name="FontSizeSlider" DockPanel.Dock="Right"
+                                Style="{StaticResource MintSliderStyle}"
+                                Width="100"
                                 Minimum="10"
                                 Maximum="28"
                                 TickFrequency="1"
                                 IsSnapToTickEnabled="True"
                                 VerticalAlignment="Center"
                                 ValueChanged="FontSizeSlider_ValueChanged"/>
-                        <TextBlock x:Name="FontSizeText"
-                                   Foreground="{DynamicResource OverlayInfoTextBrush}"
-                                   FontSize="11"
-                                   FontWeight="SemiBold"
-                                   Width="34"
-                                   VerticalAlignment="Center"
-                                   Margin="4,0,0,0"/>
-                    </StackPanel>
-                    <Button HorizontalAlignment="Right"
-                            Click="CloseButton_Click"
-                            Content="X"
-                            Style="{StaticResource WindowCloseButtonStyle}"/>
-                </Grid>
-            </Border>
+                        <TextBlock Text="글자 크기" Style="{StaticResource TileDropLabelStyle}"/>
+                    </DockPanel>
+                </Border>
+            </Popup>
+            <Popup x:Name="DatePopup" PlacementTarget="{Binding ElementName=BtnDate}" Placement="Bottom" StaysOpen="False" AllowsTransparency="True">
+                <Border Style="{StaticResource TileDropPanelStyle}" Padding="8">
+                    <DatePicker x:Name="DatePickerLog" SelectedDateChanged="DatePickerLog_SelectedDateChanged"/>
+                </Border>
+            </Popup>
 
-            <Grid Grid.Row="1" Margin="10">
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="Auto"/>
-                    <RowDefinition Height="*"/>
-                </Grid.RowDefinitions>
-
-                <DockPanel Grid.Row="0" Margin="0,0,0,8">
-                    <TextBox x:Name="SearchBox"
-                             DockPanel.Dock="Right"
-                             Width="240" Height="30"
-                             VerticalContentAlignment="Center"
-                             Padding="8,0"
-                             Background="{DynamicResource InputFieldBackgroundBrush}"
+            <!-- 본문: 시각 · 보낸이 · 내용 세 줄기를 맞춘 표 (ShoutReplayWindow.xaml.cs 의 RenderLines) -->
+            <Grid Grid.Row="1" Margin="10,2,6,12" PreviewMouseDown="LogArea_PreviewMouseDown">
+                <RichTextBox x:Name="LogRichText"
+                             IsReadOnly="True"
+                             IsDocumentEnabled="True"
+                             BorderThickness="0"
+                             services:DarkScope.IsOn="True"
+                             Background="{DynamicResource DarkInsetBrush}"
                              Foreground="{DynamicResource TextBrush}"
-                             CaretBrush="{DynamicResource TextBrush}"
-                             BorderBrush="{DynamicResource InputFieldBorderBrush}"
-                             BorderThickness="1"
-                             ToolTip="외치기 내용/닉네임 검색 (Esc: 지우기)"
-                             TextChanged="SearchBox_TextChanged"
-                             KeyDown="SearchBox_KeyDown"/>
-                    <TextBlock x:Name="SearchInfo"
-                               DockPanel.Dock="Right"
-                               VerticalAlignment="Center"
-                               Margin="0,0,8,0"
-                               Foreground="{DynamicResource OverlaySubtleTextBrush}"/>
-                    <Button x:Name="BtnPrev" Content="&#x25C0;" Width="34" Height="30" Margin="0,0,6,0" Padding="0" FontSize="11" Style="{StaticResource SecondaryButtonStyle}" Click="Prev_Click"/>
-                    <Button x:Name="BtnDate" Content="-" Width="180" Height="30" Padding="0" FontSize="13" FontWeight="SemiBold" Style="{StaticResource SecondaryButtonStyle}" Click="Date_Click"/>
-                    <Button x:Name="BtnNext" Content="&#x25B6;" Width="34" Height="30" Margin="6,0,0,0" Padding="0" FontSize="11" Style="{StaticResource SecondaryButtonStyle}" Click="Next_Click"/>
-                    <Popup x:Name="DatePopup" PlacementTarget="{Binding ElementName=BtnDate}" Placement="Bottom" StaysOpen="False">
-                        <Border Background="{DynamicResource OverlaySurfaceBackgroundBrush}" BorderBrush="{DynamicResource OverlayCardBorderBrush}" BorderThickness="1" Padding="8">
-                            <DatePicker x:Name="DatePickerLog" SelectedDateChanged="DatePickerLog_SelectedDateChanged"/>
-                        </Border>
-                    </Popup>
-                </DockPanel>
-
-                <Grid Grid.Row="1" PreviewMouseDown="LogArea_PreviewMouseDown">
-                    <Border Background="{DynamicResource OverlayShellBackgroundBrush}" BorderBrush="{DynamicResource OverlayCardBorderBrush}" BorderThickness="1" CornerRadius="2">
-                        <RichTextBox x:Name="LogRichText"
-                                     IsReadOnly="True"
-                                     IsDocumentEnabled="True"
-                                     BorderThickness="0"
-                                     Background="Transparent"
-                                     Foreground="{DynamicResource TextBrush}"
-                                     VerticalScrollBarVisibility="Auto"
-                                     HorizontalScrollBarVisibility="Disabled"
-                                     Padding="8"
-                                     PreviewMouseWheel="LogRichText_PreviewMouseWheel"/>
-                    </Border>
-                    <Border x:Name="LoadingOverlay" Background="{DynamicResource OverlayLoadingMaskBrush}" Visibility="Collapsed" CornerRadius="2">
-                        <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
-                            <TextBlock Text="로딩 중..." Foreground="{DynamicResource TextBrush}" FontSize="18" HorizontalAlignment="Center"/>
-                            <ProgressBar IsIndeterminate="True" Width="180" Height="12" Margin="0,10,0,0"/>
-                        </StackPanel>
-                    </Border>
-                </Grid>
+                             VerticalScrollBarVisibility="Auto"
+                             HorizontalScrollBarVisibility="Disabled"
+                             Padding="5,2,0,0"
+                             SizeChanged="LogRichText_SizeChanged"
+                             PreviewMouseWheel="LogRichText_PreviewMouseWheel">
+                    <RichTextBox.Resources>
+                        <!-- 윈도우 기본 막대 폭이 최소 폭으로 걸려 막대가 두꺼워지지 않게 한다 -->
+                        <sys:Double xmlns:sys="clr-namespace:System;assembly=mscorlib" x:Key="{x:Static SystemParameters.VerticalScrollBarWidthKey}">8</sys:Double>
+                        <!-- 손잡이의 최소 길이는 이 값의 절반이다. 줄이 많아도 잡을 수 있는 크기로 둔다 -->
+                        <sys:Double xmlns:sys="clr-namespace:System;assembly=mscorlib" x:Key="{x:Static SystemParameters.VerticalScrollBarButtonHeightKey}">72</sys:Double>
+                        <Style TargetType="ScrollBar" BasedOn="{StaticResource OverlayScrollBarStyle}"/>
+                    </RichTextBox.Resources>
+                </RichTextBox>
+                <Border x:Name="LoadingOverlay" CornerRadius="12" Background="{DynamicResource OverlayLoadingMaskBrush}" Visibility="Collapsed">
+                    <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+                        <TextBlock Text="로딩 중..." Foreground="{DynamicResource TextBrush}" FontSize="14" HorizontalAlignment="Center"/>
+                        <ProgressBar IsIndeterminate="True" Width="180" Height="4" Margin="0,10,0,0" BorderThickness="0"
+                                     Background="{DynamicResource ToggleTrackBorderBrush}" Foreground="{DynamicResource OverlayAccentTextBrush}"/>
+                    </StackPanel>
+                </Border>
             </Grid>
         </Grid>
     </Border>

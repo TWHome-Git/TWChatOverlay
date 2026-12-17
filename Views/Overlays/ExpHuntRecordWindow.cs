@@ -14,42 +14,38 @@ using TWChatOverlay.Services;
 namespace TWChatOverlay.Views
 {
     /// <summary>
-    /// 사냥 기록 창. 던전 타이머 기록 추이(자세히) 창과 같은 말씨 — 민트 제목, 알약 칩, 수치 타일, 카드에 담은 그래프와 표, 힌트 각주.
-    /// 고른 날의 판을 하루 시간축 위에 막대로(가로 = 사냥한 시간대, 세로 = 번 경험치) 그리고, 아래 표에 판별 수치를 적는다.
-    /// 기록은 <see cref="ExpHuntSessionService"/>가 쌓아 둔 요약 파일에서 읽는다.
-    ///
-    /// 그리기 원칙 (기록 추이 창과 같다):
-    ///  - 계열은 하나뿐이라 색도 민트 하나. 그 날 최고 판만 진하게, 나머지는 같은 색을 옅게. 글자는 글자 색 토큰만 쓴다.
-    ///  - 숫자를 모든 막대에 붙이지 않는다 — 최고 판에만 직접 표기하고, 나머지는 마우스를 올리면 말풍선으로.
-    ///  - 격자·축은 가는 실선으로 물러나 있고, 표는 줄무늬와 막대로 크기를 눈으로 비교하게 한다.
+    /// 사냥 기록 창. 고른 날의 합계를 큰 타일로, 판들을 하루 시간축 위의 막대(가로 = 사냥한 시간대, 세로 = 번 경험치)와 한 판 한 줄 타일로 보여준다.
+    /// 최고 판만 민트로 드러내고 나머지는 물러나 있게 한다. 기록은 <see cref="ExpHuntSessionService"/>가 쌓아 둔 요약 파일에서 읽는다.
     /// </summary>
     public sealed class ExpHuntRecordWindow : OverlayWindowBase
     {
         private static ExpHuntRecordWindow? _instance;
-        private static readonly Color Mint = OverlayChrome.Mint;
         private static readonly CultureInfo Korean = CultureInfo.GetCultureInfo("ko-KR");
 
         /// <summary>날짜 목록에 둘 날 수.</summary>
         private const int MaxDays = 90;
-        private const double ContentWidth = 720;
-        private const double ChartWidth = ContentWidth - 28;   // 카드 안쪽 폭
-        private const double ChartHeight = 236;
-        private const double PlotLeft = 56, PlotRight = 14, PlotTop = 24, PlotBottom = 26;
+        private const double ContentWidth = 516;
+        private const double ChartWidth = ContentWidth - 32;   // 타일 안쪽 폭
+        private const double BarAreaHeight = 72, ChartHeight = BarAreaHeight + 22;
+        private const double RowsMaxHeight = 290;
+        private const double BaseFont = 15;
         private const double MinFont = 11, MaxFont = 26;
 
         private readonly ExpHuntSessionService _service;
         private readonly ChatSettings? _settings;
 
-        private readonly TextBlock _fontSizeText;
+        private readonly Border _root;
+        private readonly Button _smallerButton;
+        private readonly Button _biggerButton;
         private readonly Button _dateButton;
         private readonly Button _prevButton;
         private readonly Button _nextButton;
         private readonly Popup _datePopup;
         private readonly ListBox _dayList;
-        private readonly UniformGrid _tiles;
+        private readonly Grid _summary;
         private readonly Canvas _chart;
+        private readonly Border _chartTile;
         private readonly StackPanel _rowsPanel;
-        private readonly ScrollViewer _rowScroll;
         private readonly Border _tooltip;
         private readonly TextBlock _tooltipTitle;
         private readonly TextBlock _tooltipValue;
@@ -80,7 +76,7 @@ namespace TWChatOverlay.Views
         {
             _service = service;
             _settings = settings;
-            _fontSize = settings?.ExpHuntRecordFontSize ?? 15;
+            _fontSize = settings?.ExpHuntRecordFontSize ?? BaseFont;
 
             WindowStyle = WindowStyle.None;
             AllowsTransparency = true;
@@ -95,48 +91,43 @@ namespace TWChatOverlay.Views
             SnapsToDevicePixels = true;
             Title = "사냥 기록";
 
-            // ── 제목 줄: 민트 제목 · 글자 크기 칩 · 닫기 ──
-            var titleText = OverlayChrome.MakeTitle("사냥 기록");
+            // ── 윗줄: 이름 · 날짜 알약 · 글자 크기 · 닫기 ──
+            _smallerButton = OverlayTiles.MakePlainButton("A−", "글자 작게", () => ApplyFontSize(_fontSize - 1));
+            _biggerButton = OverlayTiles.MakePlainButton("A+", "글자 크게", () => ApplyFontSize(_fontSize + 1));
+            Button close = OverlayChrome.MakeCloseButton(() => Close());
+            close.VerticalAlignment = VerticalAlignment.Center;
+            var tools = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
+            tools.Children.Add(_smallerButton);
+            tools.Children.Add(_biggerButton);
+            tools.Children.Add(close);
 
-            var fontLabel = new TextBlock { Text = "글자", FontSize = 11, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 6, 0) };
-            fontLabel.SetResourceReference(TextBlock.ForegroundProperty, "OverlayHintTextBrush");
-            var smaller = MakeChipButton("A−", "글자 작게", () => ApplyFontSize(_fontSize - 1));
-            var bigger = MakeChipButton("A+", "글자 크게", () => ApplyFontSize(_fontSize + 1));
-            smaller.Margin = new Thickness(0, 0, 4, 0);
-            bigger.Margin = new Thickness(0, 0, 6, 0);
-            _fontSizeText = new TextBlock { FontSize = 11, Width = 30, VerticalAlignment = VerticalAlignment.Center };
-            _fontSizeText.SetResourceReference(TextBlock.ForegroundProperty, "OverlayMutedTextBrush");
+            _prevButton = OverlayTiles.MakeArrowButton(next: false, "이전 기록 날짜", () => MoveDay(-1));
+            _nextButton = OverlayTiles.MakeArrowButton(next: true, "다음 기록 날짜", () => MoveDay(+1));
+            _dateButton = OverlayTiles.MakePlainButton("-", "날짜 고르기", () => _datePopup!.IsOpen = !_datePopup.IsOpen);
+            _dateButton.FontSize = 14;
+            _dateButton.FontWeight = FontWeights.Bold;
+            _dateButton.SetResourceReference(ForegroundProperty, "TextBrush");
+            var datePanel = new StackPanel { Orientation = Orientation.Horizontal };
+            datePanel.Children.Add(_prevButton);
+            datePanel.Children.Add(_dateButton);
+            datePanel.Children.Add(_nextButton);
+            Border datePill = OverlayTiles.MakeTile(datePanel, new Thickness(4, 1, 4, 1));
+            datePill.CornerRadius = new CornerRadius(16);
+            datePill.HorizontalAlignment = HorizontalAlignment.Center;
 
-            var closeButton = OverlayChrome.MakeCloseButton(() => Close(), new Thickness(10, 0, 0, 0));
-            closeButton.VerticalAlignment = VerticalAlignment.Center;
-
-            var right = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
-            right.Children.Add(fontLabel);
-            right.Children.Add(smaller);
-            right.Children.Add(bigger);
-            right.Children.Add(_fontSizeText);
-            right.Children.Add(closeButton);
-
-            var header = OverlayChrome.MakeHeader(titleText, new Thickness(0, 0, 0, 10), right);
-
-            // ── 날짜 줄: ◀ [날짜 ▾] ▶ — 날짜를 누르면 기록이 있는 날 목록 ──
-            _prevButton = MakeChipButton("◀", "이전 기록 날짜", () => MoveDay(-1));
-            _nextButton = MakeChipButton("▶", "다음 기록 날짜", () => MoveDay(+1));
-            _prevButton.Padding = new Thickness(9, 0, 9, 1);
-            _nextButton.Padding = new Thickness(9, 0, 9, 1);
-            _dateButton = MakeChipButton("-", "날짜 고르기", () => _datePopup!.IsOpen = !_datePopup.IsOpen);
-            _dateButton.Tag = "Selected";
-            _dateButton.MinWidth = 170;
-            _dateButton.Margin = new Thickness(6, 0, 6, 0);
+            TextBlock title = OverlayTiles.MakeText("사냥 기록", 16, "TextBrush", bold: true);
+            title.Margin = new Thickness(6, 0, 0, 0);
+            var header = new Grid { Margin = new Thickness(0, 0, 0, 10) };
+            header.Children.Add(title);
+            header.Children.Add(datePill);
+            header.Children.Add(tools);
 
             _dayList = new ListBox { Width = 250, MaxHeight = 360, BorderThickness = new Thickness(0), Background = Brushes.Transparent, Padding = new Thickness(0) };
             ScrollViewer.SetHorizontalScrollBarVisibility(_dayList, ScrollBarVisibility.Disabled);
             _dayList.SetResourceReference(ForegroundProperty, "TextBrush");
 
-            var popupBorder = new Border { BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(10), Padding = new Thickness(6), Child = _dayList, Margin = new Thickness(0, 4, 0, 0) };
-            popupBorder.SetResourceReference(Border.BackgroundProperty, "OverlayWindowBackgroundBrush");
-            popupBorder.SetResourceReference(Border.BorderBrushProperty, "OverlayWindowBorderBrush");
-            _datePopup = new Popup { PlacementTarget = _dateButton, Placement = PlacementMode.Bottom, StaysOpen = false, Child = popupBorder, AllowsTransparency = true };
+            _datePopup = OverlayTiles.MakePopup(_dateButton, _dayList);
+            header.Children.Add(_datePopup);
 
             _dayList.SelectionChanged += (_, _) =>
             {
@@ -148,17 +139,15 @@ namespace TWChatOverlay.Views
                 }
             };
 
-            var dateBar = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 10) };
-            dateBar.Children.Add(_prevButton);
-            dateBar.Children.Add(_dateButton);
-            dateBar.Children.Add(_nextButton);
-            dateBar.Children.Add(_datePopup);
+            // ── 요약: 큰 합계 타일 + 작은 타일 둘 ──
+            _summary = new Grid { Margin = new Thickness(0, 0, 0, OverlayTiles.Gap) };
+            _summary.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(3, GridUnitType.Star) });
+            _summary.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(2, GridUnitType.Star) });
+            _summary.RowDefinitions.Add(new RowDefinition());
+            _summary.RowDefinitions.Add(new RowDefinition());
 
-            // ── 수치 타일 ──
-            _tiles = new UniformGrid { Columns = 4, Margin = new Thickness(-4, 0, -4, 8) };
-
-            // ── 그래프 카드 ──
-            _chart = new Canvas { Width = ChartWidth, Height = ChartHeight, ClipToBounds = true, Background = Brushes.Transparent };
+            // ── 시간대 막대 ──
+            _chart = new Canvas { Width = ChartWidth, Height = ChartHeight, Background = Brushes.Transparent };
             _chart.MouseLeave += (_, _) => HideTooltip();
             _tooltipTitle = new TextBlock { FontSize = 11 };
             _tooltipTitle.SetResourceReference(TextBlock.ForegroundProperty, "OverlayMutedTextBrush");
@@ -182,35 +171,28 @@ namespace TWChatOverlay.Views
             _tooltip.SetResourceReference(Border.BackgroundProperty, "OverlayWindowBackgroundBrush");
             _tooltip.SetResourceReference(Border.BorderBrushProperty, "OverlayWindowBorderBrush");
 
-            // ── 표 카드 ──
-            _rowsPanel = new StackPanel();
-            _rowScroll = new ScrollViewer
-            {
-                Width = ChartWidth,
-                MaxHeight = 236,
-                VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
-                HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
-                Content = _rowsPanel,
-            };
+            _chartTile = OverlayTiles.MakeTile(_chart, new Thickness(16, 14, 16, 8));
+            _chartTile.Margin = new Thickness(0, 0, 0, OverlayTiles.Gap);
+            Panel.SetZIndex(_chartTile, 1); // 말풍선이 위 타일에 가리지 않게
 
-            var footnote = new TextBlock { FontSize = 11, Margin = new Thickness(4, 8, 0, 0) };
-            footnote.SetResourceReference(TextBlock.ForegroundProperty, "OverlayHintTextBrush");
-            var info = new System.Windows.Documents.Run("ⓘ");
-            info.SetResourceReference(System.Windows.Documents.TextElement.ForegroundProperty, "OverlayTitleAccentTextBrush");
-            footnote.Inlines.Add(info);
-            footnote.Inlines.Add(new System.Windows.Documents.Run(" 3분 넘게 사냥하고 100억 넘게 벌면 한 판으로 남습니다 · 채팅 로그 기준"));
+            // ── 판 목록 ──
+            _rowsPanel = new StackPanel();
+            var rowScroll = new ScrollViewer { MaxHeight = RowsMaxHeight, Content = _rowsPanel };
+            rowScroll.SetResourceReference(StyleProperty, "OverlayPanelScrollStyle");
+            rowScroll.Padding = new Thickness(0);
+
+            TextBlock footnote = OverlayTiles.MakeText("3분 넘게 사냥하고 100억 넘게 벌면 한 판으로 남습니다 · 채팅 로그 기준", 11, "OverlayHintTextBrush");
+            footnote.HorizontalAlignment = HorizontalAlignment.Center;
+            footnote.Margin = new Thickness(0, 10, 0, 0);
 
             var body = new StackPanel { Width = ContentWidth };
             body.Children.Add(header);
-            body.Children.Add(dateBar);
-            body.Children.Add(_tiles);
-            body.Children.Add(MakeCard(_chart, new Thickness(14, 10, 14, 8)));
-            var tableCard = MakeCard(_rowScroll, new Thickness(14, 8, 14, 8));
-            tableCard.Margin = new Thickness(0, 8, 0, 0);
-            body.Children.Add(tableCard);
+            body.Children.Add(_summary);
+            body.Children.Add(_chartTile);
+            body.Children.Add(rowScroll);
             body.Children.Add(footnote);
-
-            Content = OverlayChrome.MakeRootBorder(body, new Thickness(18, 14, 18, 14));
+            _root = OverlayTiles.MakeWindow(body, new Thickness(14, 12, 14, 12));
+            Content = _root;
 
             // 저장된 자리가 있으면 거기서 열고(Manual), 없으면 화면 가운데(CenterScreen)
             ApplyStoredBounds(ResolveSettings());
@@ -232,24 +214,9 @@ namespace TWChatOverlay.Views
                 try { VisibilityChanged?.Invoke(false); } catch { }
             };
 
-            _fontSizeText.Text = $"{(int)Math.Round(_fontSize)}px";
+            ApplyScale();
             Reload();
         }
-
-        // ===== 조각 만들기 =====
-
-        private Button MakeChipButton(string text, string tip, Action onClick)
-        {
-            var button = new Button { Content = text, ToolTip = tip, Style = (Style)FindResource("OverlayChipButtonStyle") };
-            button.Click += (_, _) => onClick();
-            return button;
-        }
-
-        private static Border MakeCard(UIElement child, Thickness padding) => OverlayChrome.MakeCard(child, padding);
-
-        /// <summary>수치 타일 (공용 크롬, 값 글자 20).</summary>
-        private static FrameworkElement MakeTile(string label, string value, string sub, bool accent)
-            => OverlayChrome.MakeTile(label, value, sub, accent);
 
         /// <summary>창이 열리거나 닫힐 때 (메뉴 바 버튼 표시용).</summary>
         public static event Action<bool>? VisibilityChanged;
@@ -272,17 +239,26 @@ namespace TWChatOverlay.Views
         private void OnSessionsChanged()
             => Dispatcher.BeginInvoke(new Action(Reload));
 
-        /// <summary>표·그래프 글자 크기를 바꾸고 설정에 남긴다.</summary>
+        /// <summary>글자 크기를 바꾸고 설정에 남긴다. 창 전체가 같은 비율로 커진다.</summary>
         private void ApplyFontSize(double size)
         {
             _fontSize = Math.Max(MinFont, Math.Min(MaxFont, size));
-            _fontSizeText.Text = $"{(int)Math.Round(_fontSize)}px";
             if (_settings != null)
             {
                 _settings.ExpHuntRecordFontSize = _fontSize;
                 try { ConfigService.SaveDeferred(_settings); } catch { }
             }
-            RenderDay();
+            ApplyScale();
+        }
+
+        private void ApplyScale()
+        {
+            OverlayTiles.ApplyScale(_root, _fontSize / BaseFont);
+            int size = (int)Math.Round(_fontSize);
+            _smallerButton.ToolTip = $"글자 작게 (지금 {size})";
+            _biggerButton.ToolTip = $"글자 크게 (지금 {size})";
+            _smallerButton.IsEnabled = _fontSize > MinFont;
+            _biggerButton.IsEnabled = _fontSize < MaxFont;
         }
 
         // ===== 데이터 =====
@@ -354,63 +330,88 @@ namespace TWChatOverlay.Views
         {
             var sessions = _all.Where(s => s.StartedAt.Date == _selectedDay).OrderBy(static s => s.StartedAt).ToList();
 
-            _dateButton.Content = _selectedDay.ToString("yyyy.M.d (ddd)", Korean) + "  ▾";
+            string format = _selectedDay.Year == DateTime.Today.Year ? "M.d (ddd)" : "yyyy.M.d (ddd)";
+            _dateButton.Content = _selectedDay.ToString(format, Korean);
             int index = _days.IndexOf(_selectedDay);
             _prevButton.IsEnabled = index >= 0 && index < _days.Count - 1;
             _nextButton.IsEnabled = index > 0;
 
-            RenderTiles(sessions);
+            RenderSummary(sessions);
             DrawChart(sessions);
-            RenderTable(sessions);
+            RenderRows(sessions);
         }
 
-        private void RenderTiles(List<ExpHuntSession> sessions)
-        {
-            _tiles.Children.Clear();
-            if (sessions.Count == 0)
-            {
-                _tiles.Children.Add(MakeTile("판", "0판", "기록 없음", accent: false));
-                _tiles.Children.Add(MakeTile("총 경험치", "-", string.Empty, accent: false));
-                _tiles.Children.Add(MakeTile("평균 시간당", "-", string.Empty, accent: false));
-                _tiles.Children.Add(MakeTile("최고 판", "-", string.Empty, accent: false));
-                return;
-            }
+        /// <summary>경험의 정수 하나가 되는 경험치 (100억).</summary>
+        private const long ExpPerEssence = 10_000_000_000;
 
+        /// <summary>왼쪽 큰 민트 타일에 하루 합계(정수 개수로), 오른쪽에 시간당 평균과 최고 판.</summary>
+        private void RenderSummary(List<ExpHuntSession> sessions)
+        {
+            _summary.Children.Clear();
+            bool hasRuns = sessions.Count > 0;
             long dayTotal = sessions.Sum(static s => s.TotalExp);
             double seconds = sessions.Sum(static s => s.Duration.TotalSeconds);
             long perHour = seconds > 0 ? (long)(dayTotal / seconds * 3600) : 0;
-            ExpHuntSession best = sessions.MaxBy(static s => s.TotalExp)!;
-            _tiles.Children.Add(MakeTile("판", $"{sessions.Count}판", $"사냥 {FormatDuration(TimeSpan.FromSeconds(seconds))}", accent: false));
-            _tiles.Children.Add(MakeTile("총 경험치", FormatExp(dayTotal), "하루 합계", accent: false));
-            _tiles.Children.Add(MakeTile("평균 시간당", FormatExp(perHour), "사냥 시간 기준", accent: false));
-            _tiles.Children.Add(MakeTile("최고 판", FormatExp(best.TotalExp), $"{best.StartedAt:HH:mm} ~ {best.EndedAt:HH:mm}", accent: true));
+            ExpHuntSession? best = hasRuns ? sessions.MaxBy(static s => s.TotalExp) : null;
+
+            var total = new DockPanel();
+            TextBlock label = OverlayTiles.MakeText(_selectedDay == DateTime.Today ? "오늘 획득한 정수" : "하루에 획득한 정수", 13, "OnAccentMutedTextBrush");
+            DockPanel.SetDock(label, Dock.Top);
+            TextBlock runs = OverlayTiles.MakeText(hasRuns ? $"{sessions.Count}판 · {FormatDuration(TimeSpan.FromSeconds(seconds))}" : "기록 없음", 13, "OnAccentMutedTextBrush");
+            DockPanel.SetDock(runs, Dock.Bottom);
+            total.Children.Add(label);
+            total.Children.Add(runs);
+            total.Children.Add(new Viewbox
+            {
+                Child = MakeBigNumber(hasRuns ? $"{dayTotal / ExpPerEssence:N0}개" : "-"),
+                StretchDirection = StretchDirection.DownOnly, // 길어지면 타일 안에 맞춰 줄인다
+                HorizontalAlignment = HorizontalAlignment.Left,
+                VerticalAlignment = VerticalAlignment.Center,
+            });
+            Border hero = OverlayTiles.MakeTile(total, new Thickness(20, 14, 20, 15), "AccentBrush");
+            Grid.SetRowSpan(hero, 2);
+            _summary.Children.Add(hero);
+
+            AddSummaryTile(0, "시간당 평균", hasRuns ? FormatExp(perHour) : "-", "TextBrush");
+            AddSummaryTile(1, best != null ? $"최고 판 · {best.StartedAt:HH:mm}" : "최고 판", best != null ? FormatExp(best.TotalExp) : "-", "OverlayAccentTextBrush");
         }
 
-        /// <summary>
-        /// 하루 시간축 위의 막대: 가로 자리·폭 = 사냥한 시간대, 세로 = 번 경험치. 축은 그 날 기록을 시 단위로 감싸는 범위.
-        /// 최고 판만 진한 민트 + 값 표기, 나머지는 옅은 민트. 막대에 마우스를 올리면 말풍선.
-        /// </summary>
+        private void AddSummaryTile(int row, string label, string value, string valueKey)
+        {
+            TextBlock valueText = OverlayTiles.MakeText(value, 21, valueKey, bold: true);
+            valueText.TextTrimming = TextTrimming.CharacterEllipsis;
+            var stack = new StackPanel();
+            stack.Children.Add(OverlayTiles.MakeText(label, 13, "OverlayMutedTextBrush"));
+            stack.Children.Add(valueText);
+            Border tile = OverlayTiles.MakeTile(stack, new Thickness(16, 9, 12, 10));
+            tile.Margin = new Thickness(OverlayTiles.Gap, row == 0 ? 0 : OverlayTiles.Gap, 0, 0);
+            Grid.SetColumn(tile, 1);
+            Grid.SetRow(tile, row);
+            _summary.Children.Add(tile);
+        }
+
+        /// <summary>큰 숫자. 단위(개)는 작게 적는다.</summary>
+        private static TextBlock MakeBigNumber(string text)
+        {
+            TextBlock block = OverlayTiles.MakeText(string.Empty, 40, "OnAccentTextBrush", bold: true);
+            foreach (char c in text)
+            {
+                var run = new System.Windows.Documents.Run(c.ToString());
+                if (c is '개')
+                    run.FontSize = 20;
+                block.Inlines.Add(run);
+            }
+            return block;
+        }
+
+        /// <summary>하루 시간축 위의 막대: 가로 자리·폭 = 사냥한 시간대, 세로 = 번 경험치. 축은 그 날 기록을 시 단위로 감싸는 범위.</summary>
         private void DrawChart(List<ExpHuntSession> sessions)
         {
             _chart.Children.Clear();
             HideTooltip();
-
-            double plotW = ChartWidth - PlotLeft - PlotRight;
-            double plotH = ChartHeight - PlotTop - PlotBottom;
-            double baselineY = PlotTop + plotH;
-            var gridBrush = (Brush)FindResource("OverlayCardBorderBrush");
-            var hintBrush = (Brush)FindResource("OverlayHintTextBrush");
-            var textBrush = (Brush)FindResource("TextBrush");
-            double labelSize = Math.Max(10, Math.Min(13, _fontSize - 3));
-
+            _chartTile.Visibility = sessions.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
             if (sessions.Count == 0)
-            {
-                var empty = new TextBlock { Text = "이 날은 기록이 없습니다", FontSize = 12, Foreground = hintBrush };
-                Canvas.SetLeft(empty, PlotLeft);
-                Canvas.SetTop(empty, PlotTop + plotH / 2 - 8);
-                _chart.Children.Add(empty);
                 return;
-            }
 
             // 가로축: 첫 판 시작 시 ~ 마지막 판 끝 시, 최소 6시간
             DateTime day = _selectedDay;
@@ -420,69 +421,42 @@ namespace TWChatOverlay.Views
             endHour = Math.Min(24, Math.Max(endHour, startHour + 6));
             startHour = Math.Max(0, endHour - Math.Max(6, endHour - startHour));
             double hours = endHour - startHour;
-            double X(DateTime at) => PlotLeft + ((at - day).TotalHours - startHour) / hours * plotW;
+            double X(double hour) => (hour - startHour) / hours * ChartWidth;
 
-            // 세로축: 0 ~ 최고 판을 보기 좋은 눈금으로
-            long max = sessions.Max(static s => s.TotalExp);
-            double step = NiceStep(max / 4.5);
-            double yMax = Math.Ceiling(max / step) * step;
-            if (yMax <= 0) yMax = step;
-            double Y(double value) => PlotTop + plotH - value / yMax * plotH;
+            var axis = new Border { Width = ChartWidth, Height = 1 };
+            axis.SetResourceReference(Border.BackgroundProperty, "OverlayTileEvenPillBrush");
+            Canvas.SetTop(axis, BarAreaHeight);
+            _chart.Children.Add(axis);
 
-            for (double v = step; v <= yMax + step / 2; v += step)
-            {
-                double y = Y(v);
-                _chart.Children.Add(new Line { X1 = PlotLeft, X2 = PlotLeft + plotW, Y1 = y, Y2 = y, Stroke = gridBrush, StrokeThickness = 1, Opacity = 0.7, SnapsToDevicePixels = true });
-                var label = new TextBlock { Text = FormatExpShort((long)v), FontSize = 10.5, Foreground = hintBrush, Width = PlotLeft - 8, TextAlignment = TextAlignment.Right };
-                Canvas.SetLeft(label, 0);
-                Canvas.SetTop(label, y - 8);
-                _chart.Children.Add(label);
-            }
-
+            const double labelWidth = 44;
             int tick = hours <= 8 ? 1 : hours <= 14 ? 2 : 3;
             for (double h = startHour; h <= endHour + 0.001; h += tick)
             {
-                double x = PlotLeft + (h - startHour) / hours * plotW;
-                _chart.Children.Add(new Line { X1 = x, X2 = x, Y1 = baselineY, Y2 = baselineY + 4, Stroke = gridBrush, StrokeThickness = 1, SnapsToDevicePixels = true });
-                var label = new TextBlock { Text = $"{(int)h % 24:00}:00", FontSize = 10.5, Foreground = hintBrush, Width = 44, TextAlignment = TextAlignment.Center };
-                Canvas.SetLeft(label, x - 22);
-                Canvas.SetTop(label, baselineY + 7);
+                TextBlock label = OverlayTiles.MakeText($"{(int)h % 24}시", 11, "OverlayHintTextBrush");
+                label.Width = labelWidth;
+                // 양 끝 글자는 타일 밖으로 나가지 않게 안쪽으로 붙인다
+                double x = Math.Clamp(X(h) - labelWidth / 2, 0, ChartWidth - labelWidth);
+                label.TextAlignment = x <= 0 ? TextAlignment.Left : x >= ChartWidth - labelWidth ? TextAlignment.Right : TextAlignment.Center;
+                Canvas.SetLeft(label, x);
+                Canvas.SetTop(label, BarAreaHeight + 6);
                 _chart.Children.Add(label);
             }
-            _chart.Children.Add(new Line { X1 = PlotLeft, X2 = PlotLeft + plotW, Y1 = baselineY, Y2 = baselineY, Stroke = gridBrush, StrokeThickness = 1, SnapsToDevicePixels = true });
 
-            var mint = new SolidColorBrush(Mint);
-            var mintSoft = new SolidColorBrush(Color.FromArgb(0xA6, Mint.R, Mint.G, Mint.B));
+            long max = sessions.Max(static s => s.TotalExp);
             foreach (ExpHuntSession session in sessions)
             {
-                bool isBest = session.TotalExp == max;
-                double x1 = X(session.StartedAt), x2 = X(session.EndedAt);
-                double width = Math.Max(8, x2 - x1);
-                double top = Y(session.TotalExp);
-                var bar = new Border
-                {
-                    Width = width,
-                    Height = Math.Max(2, baselineY - top),
-                    CornerRadius = new CornerRadius(3, 3, 0, 0),
-                    Background = isBest ? mint : mintSoft,
-                    Cursor = Cursors.Hand,
-                    Tag = session,
-                };
+                string restKey = session.TotalExp == max ? "AccentBrush" : "OverlayTileBarBrush";
+                double height = Math.Max(6, BarAreaHeight * session.TotalExp / Math.Max(1, max));
+                double x1 = X((session.StartedAt - day).TotalHours);
+                double width = Math.Max(10, X((session.EndedAt - day).TotalHours) - x1);
+                x1 = Math.Min(x1, ChartWidth - width);
+                var bar = new Border { Width = width, Height = height, CornerRadius = new CornerRadius(Math.Min(6, height / 2)) };
+                bar.SetResourceReference(Border.BackgroundProperty, restKey);
                 Canvas.SetLeft(bar, x1);
-                Canvas.SetTop(bar, top);
-                bar.MouseEnter += (s, _) => { ((Border)s).Background = mint; ShowTooltip(session, x1 + width / 2, top); };
-                bar.MouseLeave += (s, _) => { ((Border)s).Background = isBest ? mint : mintSoft; HideTooltip(); };
+                Canvas.SetTop(bar, BarAreaHeight - height);
+                bar.MouseEnter += (_, _) => { bar.SetResourceReference(Border.BackgroundProperty, "AccentBrush"); ShowTooltip(session, x1 + width / 2, BarAreaHeight - height); };
+                bar.MouseLeave += (_, _) => { bar.SetResourceReference(Border.BackgroundProperty, restKey); HideTooltip(); };
                 _chart.Children.Add(bar);
-
-                if (isBest)
-                {
-                    var label = new TextBlock { Text = FormatExp(session.TotalExp), FontSize = labelSize, FontWeight = FontWeights.SemiBold, Foreground = textBrush };
-                    label.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
-                    double lx = Math.Max(PlotLeft, Math.Min(PlotLeft + plotW - label.DesiredSize.Width, x1 + width / 2 - label.DesiredSize.Width / 2));
-                    Canvas.SetLeft(label, lx);
-                    Canvas.SetTop(label, Math.Max(2, top - label.DesiredSize.Height - 3));
-                    _chart.Children.Add(label);
-                }
             }
 
             _chart.Children.Add(_tooltip);
@@ -497,125 +471,61 @@ namespace TWChatOverlay.Views
             _tooltip.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
             double w = _tooltip.DesiredSize.Width, h = _tooltip.DesiredSize.Height;
             double left = Math.Max(2, Math.Min(ChartWidth - w - 2, anchorX - w / 2));
-            double top = anchorY - h - 10;
-            if (top < 2) top = Math.Min(ChartHeight - h - 2, anchorY + 12);
+            double top = anchorY - h - 8; // 타일 위로 넘어가도 된다
             Canvas.SetLeft(_tooltip, left);
             Canvas.SetTop(_tooltip, top);
         }
 
         private void HideTooltip() => _tooltip.Visibility = Visibility.Collapsed;
 
-        /// <summary>표: 머리글 줄 아래 가는 선, 줄무늬, 획득 경험치 칸에 비교 막대, 최고 판에 알약.</summary>
-        private void RenderTable(List<ExpHuntSession> sessions)
+        /// <summary>판마다 타일 한 줄, 최근 판이 위. 최고 판은 바탕과 값을 민트로 둔다.</summary>
+        private void RenderRows(List<ExpHuntSession> sessions)
         {
             _rowsPanel.Children.Clear();
-            double headerSize = Math.Max(10, _fontSize - 3);
-            double[] widths = { 176, 70, 196, 124, 98 };
-            string[] headers = { "시간", "길이", "획득 경험치", "시간당", "마리수" };
-
-            var head = new Grid { Margin = new Thickness(8, 4, 8, 4) };
-            foreach (double w in widths)
-                head.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(w) });
-            for (int c = 0; c < headers.Length; c++)
-            {
-                var cell = new TextBlock
-                {
-                    Text = headers[c],
-                    FontSize = headerSize,
-                    FontWeight = FontWeights.SemiBold,
-                    TextAlignment = c <= 1 ? TextAlignment.Left : TextAlignment.Right,
-                    Margin = c == 2 ? new Thickness(0, 0, 70, 0) : new Thickness(0), // 획득 경험치 머리글은 값 자리에 맞춘다 (막대 왼쪽)
-                };
-                cell.SetResourceReference(TextBlock.ForegroundProperty, "OverlayHintTextBrush");
-                Grid.SetColumn(cell, c);
-                head.Children.Add(cell);
-            }
-            _rowsPanel.Children.Add(head);
-            var rule = new Border { Height = 1, Margin = new Thickness(4, 0, 4, 2) };
-            rule.SetResourceReference(Border.BackgroundProperty, "OverlayCardBorderBrush");
-            _rowsPanel.Children.Add(rule);
-
             if (sessions.Count == 0)
             {
-                var empty = new TextBlock { Text = "이 날은 남은 판이 없습니다", FontSize = Math.Max(11, _fontSize - 2), Margin = new Thickness(8, 10, 8, 8) };
-                empty.SetResourceReference(TextBlock.ForegroundProperty, "OverlayHintTextBrush");
-                _rowsPanel.Children.Add(empty);
+                TextBlock empty = OverlayTiles.MakeText("이 날은 남은 판이 없습니다", 13, "OverlayHintTextBrush");
+                empty.HorizontalAlignment = HorizontalAlignment.Center;
+                _rowsPanel.Children.Add(OverlayTiles.MakeTile(empty, new Thickness(16, 18, 16, 19)));
                 return;
             }
 
             long max = sessions.Max(static s => s.TotalExp);
-            var mintSoft = new SolidColorBrush(Color.FromArgb(0x66, Mint.R, Mint.G, Mint.B));
-            var mintFill = new SolidColorBrush(Mint);
-            for (int i = 0; i < sessions.Count; i++)
+            for (int i = sessions.Count - 1; i >= 0; i--)
             {
-                ExpHuntSession s = sessions[i];
-                bool isBest = s.TotalExp == max;
-                var grid = new Grid();
-                foreach (double w in widths)
-                    grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(w) });
+                ExpHuntSession session = sessions[i];
+                bool isBest = session.TotalExp == max;
+                string detailKey = isBest ? "OverlayInfoTextBrush" : "OverlayMutedTextBrush";
 
-                var timePanel = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
-                var timeText = new TextBlock { Text = $"{s.StartedAt:HH:mm} ~ {s.EndedAt:HH:mm}", FontSize = _fontSize, VerticalAlignment = VerticalAlignment.Center };
-                timeText.SetResourceReference(TextBlock.ForegroundProperty, "TextBrush");
-                timePanel.Children.Add(timeText);
-                if (isBest)
-                {
-                    // 최고 판 알약은 숫자 열을 밀지 않게 시간 옆에 둔다
-                    var pillText = new TextBlock { Text = "최고", FontSize = Math.Max(9, _fontSize - 5), FontWeight = FontWeights.SemiBold, Foreground = mintFill };
-                    var pill = new Border { Child = pillText, CornerRadius = new CornerRadius(8), Padding = new Thickness(6, 0, 6, 1), Margin = new Thickness(7, 0, 0, 0), BorderThickness = new Thickness(1), BorderBrush = mintSoft, Background = new SolidColorBrush(Color.FromArgb(0x22, Mint.R, Mint.G, Mint.B)), VerticalAlignment = VerticalAlignment.Center };
-                    timePanel.Children.Add(pill);
-                }
-                Grid.SetColumn(timePanel, 0);
-                grid.Children.Add(timePanel);
-                grid.Children.Add(Cell(FormatDuration(s.Duration), 1, TextAlignment.Left, "OverlayMutedTextBrush", FontWeights.Normal));
+                var time = new StackPanel { Orientation = Orientation.Horizontal, Width = 108 };
+                time.Children.Add(OverlayTiles.MakeText($"{session.StartedAt:HH:mm}", 16, "TextBrush", bold: true));
+                TextBlock end = OverlayTiles.MakeText($" ~ {session.EndedAt:HH:mm}", 12.5, detailKey);
+                end.Margin = new Thickness(0, 2, 0, 0);
+                time.Children.Add(end);
+                TextBlock detail = OverlayTiles.MakeText($"{FormatDuration(session.Duration)} · {session.GainCount:N0}마리", 12.5, detailKey);
+                detail.TextTrimming = TextTrimming.CharacterEllipsis;
+                TextBlock perHour = OverlayTiles.MakeText($"시간당 {FormatExp(session.ExpPerHour)}", 12.5, detailKey);
+                perHour.Margin = new Thickness(8, 0, 14, 0);
+                TextBlock total = OverlayTiles.MakeText(FormatExp(session.TotalExp), 16, isBest ? "OverlayAccentTextBrush" : "TextBrush", bold: true);
+                total.MinWidth = 74;
+                total.TextAlignment = TextAlignment.Right;
 
-                // 획득 경험치: [값][막대] — 값은 고정 폭 오른쪽 정렬, 막대는 그 날 최고 대비
-                var expPanel = new Grid();
-                expPanel.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-                expPanel.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(70) });
-                var expText = new TextBlock { Text = FormatExp(s.TotalExp), FontSize = _fontSize, FontWeight = FontWeights.SemiBold, TextAlignment = TextAlignment.Right, VerticalAlignment = VerticalAlignment.Center };
-                expText.SetResourceReference(TextBlock.ForegroundProperty, "TextBrush");
-                var track = new Border { Height = 6, CornerRadius = new CornerRadius(3), Margin = new Thickness(10, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center, Opacity = 0.6 };
-                track.SetResourceReference(Border.BackgroundProperty, "OverlayCardBorderBrush");
-                var fill = new Border { Height = 6, CornerRadius = new CornerRadius(3), HorizontalAlignment = HorizontalAlignment.Left, Background = isBest ? mintFill : mintSoft, Width = Math.Max(4, 60.0 * s.TotalExp / Math.Max(1, max)), Margin = new Thickness(10, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
-                Grid.SetColumn(track, 1);
-                Grid.SetColumn(fill, 1);
-                expPanel.Children.Add(expText);
-                expPanel.Children.Add(track);
-                expPanel.Children.Add(fill);
-                Grid.SetColumn(expPanel, 2);
-                grid.Children.Add(expPanel);
+                var row = new DockPanel();
+                DockPanel.SetDock(time, Dock.Left);
+                DockPanel.SetDock(total, Dock.Right);
+                DockPanel.SetDock(perHour, Dock.Right);
+                row.Children.Add(time);
+                row.Children.Add(total);
+                row.Children.Add(perHour);
+                row.Children.Add(detail);
 
-                grid.Children.Add(Cell(FormatExp(s.ExpPerHour), 3, TextAlignment.Right, "TextBrush", FontWeights.Normal));
-
-                grid.Children.Add(Cell($"{s.GainCount:N0}마리", 4, TextAlignment.Right, "OverlayMutedTextBrush", FontWeights.Normal));
-
-                var row = new Border { Child = grid, CornerRadius = new CornerRadius(5), Padding = new Thickness(8, 5, 8, 6), Background = Brushes.Transparent };
-                if (i % 2 == 1)
-                    row.SetResourceReference(Border.BackgroundProperty, "OverlayTabHoverBrush");
-                _rowsPanel.Children.Add(row);
-            }
-
-            TextBlock Cell(string text, int column, TextAlignment align, string brushKey, FontWeight weight)
-            {
-                var cell = new TextBlock { Text = text, FontSize = _fontSize, FontWeight = weight, TextAlignment = align, VerticalAlignment = VerticalAlignment.Center };
-                cell.SetResourceReference(TextBlock.ForegroundProperty, brushKey);
-                Grid.SetColumn(cell, column);
-                return cell;
+                Border tile = OverlayTiles.MakeTile(row, new Thickness(16, 9, 16, 10), isBest ? "OverlayTileBestBackgroundBrush" : "OverlayTileBackgroundBrush");
+                tile.Margin = new Thickness(0, 0, 0, i > 0 ? 6 : 0);
+                _rowsPanel.Children.Add(tile);
             }
         }
 
         // ===== 숫자 =====
-
-        /// <summary>축 눈금 간격: 1·2·5 × 10ⁿ 중 raw 이상인 가장 작은 값.</summary>
-        private static double NiceStep(double raw)
-        {
-            if (raw <= 0) return 1;
-            double magnitude = Math.Pow(10, Math.Floor(Math.Log10(raw)));
-            foreach (double m in new[] { 1, 2, 5, 10 })
-                if (m * magnitude >= raw) return m * magnitude;
-            return 10 * magnitude;
-        }
 
         /// <summary>"1시간 15분" · "45분" 꼴.</summary>
         private static string FormatDuration(TimeSpan span)
@@ -643,10 +553,10 @@ namespace TWChatOverlay.Views
             {
                 long jo = value / 1_000_000_000_000;
                 double eok = (value % 1_000_000_000_000) / 100_000_000.0;
-                return $"{jo}조 {Math.Floor(eok * 10) / 10.0:F1}억";
+                return $"{jo}조 {Math.Floor(eok * 10) / 10.0:N1}억";
             }
             if (value >= 100_000_000)
-                return $"{Math.Floor(value / 100_000_000.0 * 10) / 10.0:F1}억";
+                return $"{Math.Floor(value / 100_000_000.0 * 10) / 10.0:N1}억";
             if (value >= 10_000)
                 return $"{value / 10_000d:N1}만";
             return value.ToString("N0");

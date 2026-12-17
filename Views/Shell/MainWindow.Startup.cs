@@ -367,6 +367,8 @@ namespace TWChatOverlay.Views
                 AppServices.Get<ContentTimerService>().CreateScanConsumer(folder),
                 // 클리어 보상 시드: 최근 14일 중 앱이 못 본 지난 날짜 (오늘은 LogService 시작 뒤 CatchUpAsync가 읽는다)
                 AppServices.Get<WeeklySeedRewardService>().CreateScanConsumer(),
+                // 엘소 획득량: 최근 14일 중 보관분이 없는 지난 날짜 (오늘은 주간 통계 창이 이어 읽는다)
+                AppServices.Get<WeeklyElsoService>().CreateScanConsumer(),
                 // 보물창고: 이번 주 중 보관본에 없는 날짜
                 AppServices.Get<TreasuryHistoryService>().CreateScanConsumer(),
             };
@@ -715,7 +717,7 @@ namespace TWChatOverlay.Views
 
             return Dispatcher.InvokeAsync(() =>
             {
-                MessageBox.Show(this, message, "로그 읽기", MessageBoxButton.OK, MessageBoxImage.Warning);
+                DialogService.Show(this, message, "로그 읽기", MessageBoxButton.OK, MessageBoxImage.Warning);
             }).Task;
         }
 

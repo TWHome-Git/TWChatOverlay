@@ -77,6 +77,7 @@ namespace TWChatOverlay.Views
             _mainTabAutoHideTimer.Tick += (_, _) => HideMainTabs();
 
             _settings = AppServices.Get<ChatSettings>();
+            ChatTabColors.Bind(MainTabPanel, _settings);
             AppServices.Get<UiLockService>().SnapEnabled = _settings.WindowSnapEnabled;
             AppServices.Get<IOverlayOpacityService>().Initialize();
             if (!_settings.InitialSetupWizardCompleted)
@@ -206,7 +207,6 @@ namespace TWChatOverlay.Views
                 }
             }
             catch { }
-            try { _AbandonRoadSummaryWindow?.Close(); } catch { }
             try { _startupLogInitCts?.Cancel(); } catch { }
             try { _startupLogInitCts?.Dispose(); } catch { }
             try { CancelPendingReflectionEndAlerts(); } catch { }
@@ -273,7 +273,7 @@ namespace TWChatOverlay.Views
             if (AppServices.Get<TrayAllWindowsService>().IsTrayed)
                 return;
 
-            // 잠금 해제, 또는 추가 기능 > 경험치 추적 > 일반 탭에서만 미리보기로 표시한다
+            // 잠금 해제, 또는 추가 기능 > 경험치 추적 > '경험치와 누적 알림' 카드를 골랐을 때만 미리보기로 표시한다
             bool previewMode = AppServices.Get<UiLockService>().IsUnlocked ||
                                (_isAddonPositionMode && _addonPositionPreviewTabIndex == 10);
 
@@ -401,6 +401,27 @@ namespace TWChatOverlay.Views
                         case HotKeyService.TOGGLE_UNLOCK_ID:
                             AppServices.Get<UiLockService>().Toggle();
                             break;
+                        case HotKeyService.TOGGLE_TIMER_ID:
+                            TriggerMenuButton("BtnTimer");
+                            break;
+                        case HotKeyService.TOGGLE_HUNT_RECORD_ID:
+                            TriggerMenuButton("BtnHuntRecord");
+                            break;
+                        case HotKeyService.TOGGLE_WEEKLY_STATS_ID:
+                            TriggerMenuButton("BtnWeeklyStats");
+                            break;
+                        case HotKeyService.TOGGLE_ITEM_CALENDAR_ID:
+                            TriggerMenuButton("BtnCalendar");
+                            break;
+                        case HotKeyService.TOGGLE_SHOUT_LOG_ID:
+                            TriggerMenuButton("BtnShoutReplay");
+                            break;
+                        case HotKeyService.TOGGLE_MEMO_ID:
+                            TriggerMenuButton("BtnMemo");
+                            break;
+                        case HotKeyService.OPEN_WEB_DB_ID:
+                            TriggerMenuButton("BtnWebDb");
+                            break;
                     }
                 };
 
@@ -465,7 +486,6 @@ namespace TWChatOverlay.Views
             Dispatcher.BeginInvoke(new Action(() =>
             {
                 ApplyBuffTrackerWindowSettings();
-                ApplyAbandonRoadSummaryWindowVisibility();
             }), DispatcherPriority.Background);
         }
     }

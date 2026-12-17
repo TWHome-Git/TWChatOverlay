@@ -26,6 +26,7 @@ namespace TWChatOverlay.Models
 
         public DateTime Date { get; }
         public bool IsCurrentMonth { get; }
+        public bool IsToday => Date == DateTime.Today;
         public string DateLabel => Date.Day.ToString(CultureInfo.InvariantCulture);
         public ObservableCollection<ItemCalendarEntryViewModel> Entries => _observableEntries;
 

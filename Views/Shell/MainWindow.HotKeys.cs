@@ -17,21 +17,25 @@ namespace TWChatOverlay.Views
 
             AppLogger.Info("Applying hotkey registrations.");
 
-            _hotKeyService.Unregister(HotKeyService.EXIT_HOTKEY_ID);
-            _hotKeyService.Unregister(HotKeyService.TOGGLE_OVERLAY_ID);
-            _hotKeyService.Unregister(HotKeyService.TOGGLE_DAILY_WEEKLY_CONTENT_ID);
+            RebindHotKey(HotKeyService.EXIT_HOTKEY_ID, _settings.ExitHotKey);
+            RebindHotKey(HotKeyService.TOGGLE_OVERLAY_ID, _settings.ToggleOverlayHotKey);
+            RebindHotKey(HotKeyService.TOGGLE_DAILY_WEEKLY_CONTENT_ID, _settings.ToggleDailyWeeklyContentHotKey);
+            RebindHotKey(HotKeyService.TOGGLE_SETTINGS_ID, _settings.ToggleSettingsHotKey);
+            RebindHotKey(HotKeyService.TOGGLE_TRAY_ALL_ID, _settings.ToggleTrayAllHotKey);
+            RebindHotKey(HotKeyService.TOGGLE_UNLOCK_ID, _settings.ToggleUnlockHotKey);
+            RebindHotKey(HotKeyService.TOGGLE_TIMER_ID, _settings.ToggleTimerHotKey);
+            RebindHotKey(HotKeyService.TOGGLE_HUNT_RECORD_ID, _settings.ToggleHuntRecordHotKey);
+            RebindHotKey(HotKeyService.TOGGLE_WEEKLY_STATS_ID, _settings.ToggleWeeklyStatsHotKey);
+            RebindHotKey(HotKeyService.TOGGLE_ITEM_CALENDAR_ID, _settings.ToggleItemCalendarHotKey);
+            RebindHotKey(HotKeyService.TOGGLE_SHOUT_LOG_ID, _settings.ToggleShoutLogHotKey);
+            RebindHotKey(HotKeyService.TOGGLE_MEMO_ID, _settings.ToggleMemoHotKey);
+            RebindHotKey(HotKeyService.OPEN_WEB_DB_ID, _settings.OpenWebDbHotKey);
+        }
 
-            RegisterHotKeyOptional(HotKeyService.EXIT_HOTKEY_ID, _settings.ExitHotKey);
-            RegisterHotKeyOptional(HotKeyService.TOGGLE_OVERLAY_ID, _settings.ToggleOverlayHotKey);
-            RegisterHotKeyOptional(HotKeyService.TOGGLE_DAILY_WEEKLY_CONTENT_ID, _settings.ToggleDailyWeeklyContentHotKey);
-
-            _hotKeyService.Unregister(HotKeyService.TOGGLE_SETTINGS_ID);
-            _hotKeyService.Unregister(HotKeyService.TOGGLE_TRAY_ALL_ID);
-            _hotKeyService.Unregister(HotKeyService.TOGGLE_UNLOCK_ID);
-
-            RegisterHotKeyOptional(HotKeyService.TOGGLE_SETTINGS_ID, _settings.ToggleSettingsHotKey);
-            RegisterHotKeyOptional(HotKeyService.TOGGLE_TRAY_ALL_ID, _settings.ToggleTrayAllHotKey);
-            RegisterHotKeyOptional(HotKeyService.TOGGLE_UNLOCK_ID, _settings.ToggleUnlockHotKey);
+        private void RebindHotKey(int id, string? value)
+        {
+            _hotKeyService?.Unregister(id);
+            RegisterHotKeyOptional(id, value);
         }
 
         private bool RegisterHotKeyOptional(int id, string? value)

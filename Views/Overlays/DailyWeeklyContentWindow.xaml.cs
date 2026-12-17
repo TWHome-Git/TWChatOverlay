@@ -264,9 +264,18 @@ namespace TWChatOverlay.Views
 
         public string ProgressDisplay => FormatProgress(CountLeafItems(TrackItems));
 
-        public string DailyProgressDisplay => FormatProgress(CountLeafItems(DailyContentItems, i => !i.IsWeekly));
+        public string DailyProgressDisplay => FormatCount(CountLeafItems(DailyContentItems, i => !i.IsWeekly));
 
-        public string WeeklyProgressDisplay => FormatProgress(CountLeafItems(WeeklyContentItems));
+        public string WeeklyProgressDisplay => FormatCount(CountLeafItems(WeeklyContentItems));
+
+        /// <summary>완료 막대의 길이 (0~1).</summary>
+        public double DailyProgressRatio => Ratio(CountLeafItems(DailyContentItems, i => !i.IsWeekly));
+
+        public double WeeklyProgressRatio => Ratio(CountLeafItems(WeeklyContentItems));
+
+        private static double Ratio((int Cleared, int Total) progress) => progress.Total > 0 ? (double)progress.Cleared / progress.Total : 0;
+
+        private static string FormatCount((int Cleared, int Total) progress) => $"{progress.Cleared} / {progress.Total}";
 
         private static string FormatProgress((int Cleared, int Total) progress) => $"{progress.Cleared} / {progress.Total} 완료";
 
@@ -452,6 +461,7 @@ namespace TWChatOverlay.Views
                 _settings.DailyWeeklyContentFontSize = clamped;
                 OnPropertyChanged();
                 OnPropertyChanged(nameof(DailyWeeklyContentFontSizeDisplay));
+                OnPropertyChanged(nameof(CardMinWidth));
                 ConfigService.SaveDeferred(_settings);
             }
         }
@@ -472,6 +482,7 @@ namespace TWChatOverlay.Views
             foreach (var item in lists.DailyItems) _dailyContentItems.Add(item);
             _weeklyContentItems.Clear();
             foreach (var item in lists.WeeklyItems) _weeklyContentItems.Add(item);
+            AssignParentNames(TrackItems);
             ApplySettings();
             InitializeComponent();
             if (_settings.DailyWeeklyContentOverlayWidth.HasValue && _settings.DailyWeeklyContentOverlayWidth.Value > 100)
@@ -501,6 +512,8 @@ namespace TWChatOverlay.Views
                         OnPropertyChanged(nameof(ProgressDisplay));
                         OnPropertyChanged(nameof(DailyProgressDisplay));
                         OnPropertyChanged(nameof(WeeklyProgressDisplay));
+                        OnPropertyChanged(nameof(DailyProgressRatio));
+                        OnPropertyChanged(nameof(WeeklyProgressRatio));
                         ReorderItems();
                     }
                     else if (e.PropertyName == nameof(DailyWeeklyContentLog.CurrentCount))
@@ -601,8 +614,8 @@ namespace TWChatOverlay.Views
             _expandedHeight = Height;
             BodyRow.Height = new GridLength(0);
             FooterRow.Height = new GridLength(0);
-            // 테두리 2 + 제목 표시줄 34
-            Height = 36;
+            // 머리 줄 높이만 남긴다
+            Height = 40;
         }
 
         private void ExpandBody()
@@ -856,6 +869,7 @@ namespace TWChatOverlay.Views
 
             OnPropertyChanged(nameof(HasCompletedItems));
             RefreshInProgressItems();
+            NotifyCardSections();
         }
 
         /// <summary>
@@ -883,6 +897,7 @@ namespace TWChatOverlay.Views
                 foreach (var item in found) _inProgressItems.Add(item);
                 OnPropertyChanged(nameof(HasInProgressItems));
                 OnPropertyChanged(nameof(InProgressCountDisplay));
+                NotifyCardSections();
             }
         }
 
@@ -1124,6 +1139,8 @@ namespace TWChatOverlay.Views
             OnPropertyChanged(nameof(ProgressDisplay));
             OnPropertyChanged(nameof(DailyProgressDisplay));
             OnPropertyChanged(nameof(WeeklyProgressDisplay));
+            OnPropertyChanged(nameof(DailyProgressRatio));
+            OnPropertyChanged(nameof(WeeklyProgressRatio));
         }
 
 
@@ -1523,21 +1540,6 @@ namespace TWChatOverlay.Views
         private static string NormalizeLogText(string rawLog)
             => DailyWeeklyLogParser.NormalizeLogText(rawLog);
 
-        /// <summary>통계 바로가기: 주간 득템 통계 (달력 아카이브를 이번 주 범위로 집계).</summary>
-        private void WeeklyItemStats_Click(object sender, RoutedEventArgs e)
-            => WeeklyItemSummaryWindow.ShowWindow(_settings);
-
-        /// <summary>통계 바로가기: 어밴던로드 통계 창.</summary>
-        private void AbandonStats_Click(object sender, RoutedEventArgs e)
-        {
-            var main = Application.Current?.Windows.OfType<MainWindow>().FirstOrDefault();
-            main?.ShowAbandonRoadSummaryWindow(userRequested: true);
-        }
-
-        /// <summary>통계 바로가기: 심연의 보물창고 주간 통계 (저장된 이번 주 데이터).</summary>
-        private void TreasuryStats_Click(object sender, RoutedEventArgs e)
-            => TreasurySummaryWindow.ShowStored(_settings);
-
         private async void Settings_Click(object sender, RoutedEventArgs e)
         {
             IsSettingsOpen = !IsSettingsOpen;
@@ -1710,6 +1712,8 @@ namespace TWChatOverlay.Views
                 OnPropertyChanged(nameof(ProgressDisplay));
                 OnPropertyChanged(nameof(DailyProgressDisplay));
                 OnPropertyChanged(nameof(WeeklyProgressDisplay));
+                OnPropertyChanged(nameof(DailyProgressRatio));
+                OnPropertyChanged(nameof(WeeklyProgressRatio));
             }
             catch (Exception ex)
             {

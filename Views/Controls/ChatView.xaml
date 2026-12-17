@@ -4,7 +4,9 @@
              xmlns:local="clr-namespace:TWChatOverlay.Views"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" 
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008" 
-             mc:Ignorable="d">
+             xmlns:services="clr-namespace:TWChatOverlay.Services"
+             mc:Ignorable="d"
+             services:DarkScope.IsOn="True">
     <Grid>
         <!-- 채팅 줄을 직접 그리는 표시 영역. 스크롤 막대는 스크롤 뷰어가 맡고,
              표시 영역이 범위와 위치를 알려 준다 (CanContentScroll + IScrollInfo). -->

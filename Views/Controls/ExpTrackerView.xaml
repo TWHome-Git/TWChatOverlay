@@ -4,150 +4,106 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              mc:Ignorable="d"
-             d:DesignHeight="56" d:DesignWidth="330">
+             d:DesignHeight="58" d:DesignWidth="330">
     <UserControl.Resources>
-        <!-- 항목 라벨: 값보다 확실히 작고 어둡게 -->
         <Style x:Key="ExpFieldLabelStyle" TargetType="TextBlock">
             <Setter Property="Foreground" Value="{DynamicResource OverlayMutedTextBrush}"/>
-            <Setter Property="FontSize" Value="10"/>
+            <Setter Property="FontSize" Value="11"/>
             <Setter Property="VerticalAlignment" Value="Center"/>
-            <Setter Property="Margin" Value="0,0,5,0"/>
+            <Setter Property="Margin" Value="10,0,6,0"/>
         </Style>
 
-        <!-- 항목 값 -->
         <Style x:Key="ExpFieldValueStyle" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
             <Setter Property="FontSize" Value="12"/>
             <Setter Property="FontWeight" Value="SemiBold"/>
-            <Setter Property="VerticalAlignment" Value="Center"/>
-            <Setter Property="Margin" Value="0,0,10,0"/>
-        </Style>
-
-        <!-- 초기화 버튼: 다른 창의 [닫기] 버튼과 같은 형태의 한글 텍스트 버튼 -->
-        <Style x:Key="ExpResetButtonStyle" TargetType="Button">
-            <Setter Property="Height" Value="19"/>
-            <Setter Property="MinWidth" Value="40"/>
-            <Setter Property="Cursor" Value="Hand"/>
             <Setter Property="HorizontalAlignment" Value="Right"/>
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="Button">
-                        <Border x:Name="ButtonBorder"
-                                Background="{DynamicResource OverlayTabHoverBrush}"
-                                BorderBrush="{DynamicResource ControlBorderBrush}"
-                                BorderThickness="1"
-                                CornerRadius="4"
-                                Padding="8,0">
-                            <TextBlock Text="리셋"
-                                       FontSize="11"
-                                       Foreground="{DynamicResource ButtonTextBrush}"
-                                       HorizontalAlignment="Center"
-                                       VerticalAlignment="Center"/>
-                        </Border>
-                        <ControlTemplate.Triggers>
-                            <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="ButtonBorder" Property="Background" Value="{DynamicResource OverlayTabSelectedBrush}"/>
-                            </Trigger>
-                            <Trigger Property="IsPressed" Value="True">
-                                <Setter TargetName="ButtonBorder" Property="Background" Value="{DynamicResource OverlayTabSelectedBorderBrush}"/>
-                            </Trigger>
-                        </ControlTemplate.Triggers>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
+            <Setter Property="VerticalAlignment" Value="Center"/>
         </Style>
     </UserControl.Resources>
 
     <Border Background="{DynamicResource OverlayPanelBackgroundBrush}"
-            CornerRadius="6"
-            BorderBrush="{DynamicResource OverlayPanelBorderBrush}"
-            BorderThickness="1"
-            Padding="10,5,8,5"
-            Height="56">
-        <!-- 2행 x (라벨·값 두 쌍 + 우측 상태/버튼 열) -->
-        <Grid VerticalAlignment="Center">
+            CornerRadius="14"
+            Padding="6"
+            Height="58">
+        <!-- 마지막으로 얻은 경험치를 크게, 나머지 네 값은 오른쪽에 두 줄로.
+             누적 · 최근 · 처치는 값마다 색이 다르다 — 초록 글자가 묻히지 않게 큰 타일은 민트로 채우지 않는다 -->
+        <Grid>
             <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" MinWidth="95"/>
                 <ColumnDefinition Width="Auto"/>
-                <ColumnDefinition Width="*"/>
                 <ColumnDefinition Width="Auto"/>
-                <ColumnDefinition Width="*"/>
-                <ColumnDefinition Width="Auto" MinWidth="44"/>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="Auto"/>
             </Grid.ColumnDefinitions>
             <Grid.RowDefinitions>
-                <RowDefinition Height="Auto"/>
-                <RowDefinition Height="Auto"/>
-                <RowDefinition Height="Auto"/>
+                <RowDefinition/>
+                <RowDefinition/>
             </Grid.RowDefinitions>
 
-            <!-- 1행: 누적 경험치 / 1시간 예상 -->
-            <TextBlock Grid.Row="0" Grid.Column="0"
-                       Text="누적 경험치 :"
-                       Style="{StaticResource ExpFieldLabelStyle}"/>
-            <TextBlock Grid.Row="0" Grid.Column="1"
+            <Border Grid.RowSpan="2" CornerRadius="10" Padding="12,0,12,1" Background="{DynamicResource OverlayTileBestBackgroundBrush}"
+                    ToolTip="마지막으로 얻은 경험치">
+                <StackPanel VerticalAlignment="Center">
+                    <TextBlock Text="최근"
+                               FontSize="11"
+                               Foreground="{DynamicResource OverlayMutedTextBrush}"/>
+                    <TextBlock Text="{Binding LastGainedExpDisplay}"
+                               Foreground="{DynamicResource OverlayExpGainAccentBrush}"
+                               FontSize="20"
+                               FontWeight="Bold"
+                               Margin="0,-2,0,0"/>
+                </StackPanel>
+            </Border>
+
+            <TextBlock Grid.Column="1" Text="누적" ToolTip="누적 경험치" Style="{StaticResource ExpFieldLabelStyle}"/>
+            <TextBlock Grid.Column="2"
                        Text="{Binding TotalExpValueDisplay}"
                        Style="{StaticResource ExpFieldValueStyle}"
-                       Foreground="{DynamicResource OverlayRareAccentBrush}"
-                       FontSize="13"
-                       FontWeight="Bold"/>
+                       Foreground="{DynamicResource OverlayRareAccentBrush}"/>
 
-            <TextBlock Grid.Row="0" Grid.Column="2"
-                       Text="1시간 예상 :"
-                       Style="{StaticResource ExpFieldLabelStyle}"/>
-            <TextBlock Grid.Row="0" Grid.Column="3"
+            <TextBlock Grid.Column="3" Text="1시간 예상" Style="{StaticResource ExpFieldLabelStyle}"/>
+            <TextBlock Grid.Column="4"
                        Text="{Binding ExpPerHourDisplay}"
-                       Style="{StaticResource ExpFieldValueStyle}"
-                       Foreground="{DynamicResource OverlayAccentTextBrush}"/>
+                       Style="{StaticResource ExpFieldValueStyle}"/>
 
-            <TextBlock Grid.Row="0" Grid.Column="4"
-                       Text="중지"
-                       Foreground="{DynamicResource OverlayDangerAccentBrush}"
-                       FontSize="10"
-                       FontWeight="SemiBold"
-                       HorizontalAlignment="Right"
-                       Margin="0,0,8,0"
-                       VerticalAlignment="Center"
-                       Visibility="{Binding IsMeasurementStopped, Converter={StaticResource BooleanToVisibilityConverter}}"/>
-
-            <!-- 측정 중에는 같은 자리에 흐른 시간을 보여준다 (멈추면 위의 "중지"로 바뀐다) -->
-            <TextBlock Grid.Row="0" Grid.Column="4"
-                       Text="{Binding ElapsedDisplay}"
-                       ToolTip="측정 시작 후 지난 시간"
-                       Foreground="{DynamicResource TextBrush}"
-                       FontSize="11"
-                       FontWeight="SemiBold"
-                       HorizontalAlignment="Right"
-                       Margin="0,0,8,0"
-                       VerticalAlignment="Center"
-                       Visibility="{Binding ShowElapsedDisplay, Converter={StaticResource BooleanToVisibilityConverter}}"/>
-
-            <!-- 구분선 -->
-            <Border Grid.Row="1" Grid.ColumnSpan="5"
-                    Height="1"
-                    Margin="0,4"
-                    Opacity="0.35"
-                    Background="{DynamicResource OverlayStrongBorderBrush}"/>
-
-            <!-- 2행: 획득 경험치 / 처치 수 -->
-            <TextBlock Grid.Row="2" Grid.Column="0"
-                       Text="획득 경험치 :"
-                       Style="{StaticResource ExpFieldLabelStyle}"/>
-            <TextBlock Grid.Row="2" Grid.Column="1"
-                       Text="{Binding LastGainedExpDisplay}"
-                       Style="{StaticResource ExpFieldValueStyle}"
-                       Foreground="{DynamicResource OverlayExpGainAccentBrush}"/>
-
-            <TextBlock Grid.Row="2" Grid.Column="2"
-                       Text="처치 수 :"
-                       Style="{StaticResource ExpFieldLabelStyle}"/>
-            <TextBlock Grid.Row="2" Grid.Column="3"
+            <TextBlock Grid.Row="1" Grid.Column="1" Text="처치" ToolTip="처치 수" Style="{StaticResource ExpFieldLabelStyle}"/>
+            <TextBlock Grid.Row="1" Grid.Column="2"
                        Text="{Binding GainCountDisplay}"
                        Style="{StaticResource ExpFieldValueStyle}"
                        Foreground="{DynamicResource OverlayExpAccentBrush}"
                        Visibility="{Binding ShowGainCountDisplay, Converter={StaticResource BooleanToVisibilityConverter}}"/>
 
-            <Button Grid.Row="2" Grid.Column="4"
-                    Style="{StaticResource ExpResetButtonStyle}"
+            <!-- 측정 중에는 흐른 시간, 멈추면 같은 자리에 "중지" -->
+            <TextBlock Grid.Row="1" Grid.Column="3" Text="시간" ToolTip="측정 시작 후 지난 시간" Style="{StaticResource ExpFieldLabelStyle}"/>
+            <TextBlock Grid.Row="1" Grid.Column="4"
+                       Text="{Binding ElapsedDisplay}"
+                       Style="{StaticResource ExpFieldValueStyle}"
+                       Visibility="{Binding ShowElapsedDisplay, Converter={StaticResource BooleanToVisibilityConverter}}"/>
+            <TextBlock Grid.Row="1" Grid.Column="4"
+                       Text="중지"
+                       Style="{StaticResource ExpFieldValueStyle}"
+                       Foreground="{DynamicResource OverlayDangerTextBrush}"
+                       Visibility="{Binding IsMeasurementStopped, Converter={StaticResource BooleanToVisibilityConverter}}"/>
+
+            <Button Grid.RowSpan="2" Grid.Column="5"
+                    Width="26"
+                    MinWidth="26"
+                    Height="26"
+                    Padding="0"
+                    Margin="8,0,2,0"
+                    Style="{StaticResource TilePlainButtonStyle}"
+                    AutomationProperties.Name="리셋"
                     ToolTip="경험치 측정 초기화"
-                    Command="{Binding ResetExpCommand}"/>
+                    Command="{Binding ResetExpCommand}">
+                <Path Width="13" Height="13"
+                      Data="M 11.8,4.2 A 5.6,5.6 0 1 0 12.1,8.6 M 12.2,1 L 12.2,4.6 L 8.6,4.6"
+                      Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                      StrokeThickness="1.4"
+                      StrokeStartLineCap="Round"
+                      StrokeEndLineCap="Round"
+                      StrokeLineJoin="Round"/>
+            </Button>
         </Grid>
     </Border>
 </UserControl>

@@ -177,7 +177,7 @@ namespace TWChatOverlay.Services
         private void ShowAlertWindow()
         {
             AppServices.Get<ExperienceAlertWindowService>().Show(
-                $"\uACBD\uD5D8\uCE58 {FormatExpEok(_trackedExp)} \uB204\uC801 \uB2EC\uC131",
+                $"{FormatExpEok(_trackedExp)} 달성",
                 _settings);
         }
 

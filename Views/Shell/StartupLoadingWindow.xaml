@@ -9,96 +9,66 @@
         Background="Transparent"
         AllowsTransparency="True"
         Width="380"
-        Height="180"
+        Height="150"
         WindowStartupLocation="CenterScreen">
-    <Window.Resources>
-        <!-- EUI 스타일 진행 바: 어두운 트랙 + 민트 채움 -->
-        <Style x:Key="MintProgressBarStyle" TargetType="ProgressBar">
-            <Setter Property="Height" Value="6"/>
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="ProgressBar">
-                        <Grid>
-                            <Border x:Name="PART_Track"
-                                    Background="{DynamicResource InputFieldBackgroundBrush}"
-                                    BorderBrush="{DynamicResource SeparatorBrush}"
-                                    BorderThickness="1"
-                                    CornerRadius="3"/>
-                            <Border x:Name="PART_Indicator"
-                                    Background="{DynamicResource OverlayTitleAccentTextBrush}"
-                                    CornerRadius="3"
-                                    HorizontalAlignment="Left"/>
-                        </Grid>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
-        </Style>
-    </Window.Resources>
-
-    <Border CornerRadius="4"
-            Background="{DynamicResource OverlayWindowBackgroundBrush}"
-            BorderBrush="{DynamicResource OverlayAccentBorderBrush}"
+    <Border CornerRadius="8"
+            Background="{DynamicResource PrimaryBackgroundBrush}"
+            BorderBrush="{DynamicResource ControlBorderBrush}"
             BorderThickness="1"
-            Padding="22,18">
+            Padding="18,14,18,13">
         <Grid>
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto"/>
-                <RowDefinition Height="14"/>
                 <RowDefinition Height="Auto"/>
-                <RowDefinition Height="14"/>
                 <RowDefinition Height="Auto"/>
-                <RowDefinition Height="6"/>
-                <RowDefinition Height="Auto"/>
-                <RowDefinition Height="14"/>
-                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
             </Grid.RowDefinitions>
 
-            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
-                <Ellipse Width="8" Height="8" Fill="{DynamicResource OverlayTitleAccentTextBrush}" VerticalAlignment="Center" Margin="0,1,8,0"/>
-                <TextBlock Text="테일즈 채팅 오버레이"
-                           Foreground="{DynamicResource TextBrush}"
-                           FontSize="15"
-                           FontWeight="Bold"
-                           VerticalAlignment="Center"/>
+            <DockPanel>
                 <TextBlock x:Name="TitleText"
+                           DockPanel.Dock="Right"
                            Text="초기화 중"
-                           Foreground="{DynamicResource OverlayHintTextBrush}"
+                           Foreground="{DynamicResource OverlayAccentTextBrush}"
                            FontSize="12"
-                           VerticalAlignment="Center"
-                           Margin="10,1,0,0"/>
-            </StackPanel>
+                           FontWeight="SemiBold"
+                           VerticalAlignment="Center"/>
+                <Image Style="{DynamicResource WindowTitleIconStyle}"/>
+                <TextBlock Text="테일즈 채팅 오버레이" Style="{DynamicResource WindowTitleTextStyle}" FontSize="14"/>
+            </DockPanel>
 
-            <ProgressBar Grid.Row="2"
+            <ProgressBar Grid.Row="1"
                          x:Name="ProgressBar"
-                         Style="{StaticResource MintProgressBarStyle}"
+                         Style="{DynamicResource ThinProgressBarStyle}"
+                         Height="6"
+                         Margin="0,12,0,0"
                          Minimum="0"
                          Maximum="100"
                          Value="0"/>
 
-            <TextBlock Grid.Row="4"
+            <TextBlock Grid.Row="2"
                        x:Name="StatusText"
                        Text="원본 로그를 준비하는 중입니다."
-                       Foreground="{DynamicResource OverlayInfoTextBrush}"
+                       Foreground="{DynamicResource OverlayLabelTextBrush}"
                        FontSize="12"
-                       HorizontalAlignment="Center"/>
+                       TextTrimming="CharacterEllipsis"
+                       Margin="0,10,0,0"/>
 
-            <TextBlock Grid.Row="6"
-                       x:Name="DateText"
-                       Text=""
-                       Foreground="{DynamicResource OverlayHintTextBrush}"
-                       FontSize="11"
-                       HorizontalAlignment="Center"/>
-
-            <Button Grid.Row="8"
-                    x:Name="CancelButton"
-                    Width="96"
-                    Height="27"
-                    Padding="0"
-                    FontSize="12"
-                    Content="취소"
-                    Style="{DynamicResource SecondaryButtonStyle}"
-                    HorizontalAlignment="Center"
-                    Click="CancelButton_Click"/>
+            <DockPanel Grid.Row="3" VerticalAlignment="Bottom">
+                <Button x:Name="CancelButton"
+                        DockPanel.Dock="Right"
+                        MinWidth="64"
+                        Height="28"
+                        Padding="10,0"
+                        FontSize="12"
+                        Content="취소"
+                        Style="{DynamicResource SecondaryButtonStyle}"
+                        Click="CancelButton_Click"/>
+                <TextBlock x:Name="DateText"
+                           Foreground="{DynamicResource OverlayMutedTextBrush}"
+                           FontSize="11.5"
+                           VerticalAlignment="Center"
+                           TextTrimming="CharacterEllipsis"/>
+            </DockPanel>
         </Grid>
     </Border>
 </Window>

@@ -30,7 +30,7 @@ namespace TWChatOverlay.Views.Unlock
         private readonly Slider _opacitySlider;
         private readonly TextBlock _opacityText;
         private bool _suppressOpacityEvent;
-        private readonly StackPanel _fontRow;
+        private readonly DockPanel _fontRow;
         private readonly Slider _fontSlider;
         private readonly TextBlock _fontText;
         private bool _suppressFontEvent;
@@ -42,74 +42,29 @@ namespace TWChatOverlay.Views.Unlock
         private const double ButtonH = 24;
         private const double Gap = 6;
 
-        private static readonly Color PanelBg = Color.FromRgb(0x10, 0x16, 0x14);
-        private static readonly Color FieldBg = Color.FromRgb(0x0D, 0x12, 0x10);
-        private static readonly Color BorderCol = Color.FromRgb(0x2A, 0x33, 0x2E);
-        private static readonly Color TextCol = Color.FromRgb(0xE8, 0xEA, 0xE9);
-        private static readonly Color SubTextCol = Color.FromRgb(0x8C, 0x91, 0x97);
-        private static readonly Color Mint = Color.FromRgb(0x0C, 0xD2, 0x9D);
-
-        // 선택할 때마다 창이 새로 만들어지므로 브러시는 Freeze해 공유한다
-        private static readonly SolidColorBrush PanelBgBrush = UnlockWindowStyle.Frozen(Color.FromArgb(0xF2, PanelBg.R, PanelBg.G, PanelBg.B));
-        private static readonly SolidColorBrush FieldBgBrush = UnlockWindowStyle.Frozen(FieldBg);
-        private static readonly SolidColorBrush BorderBrushShared = UnlockWindowStyle.Frozen(BorderCol);
-        private static readonly SolidColorBrush TextBrush = UnlockWindowStyle.Frozen(TextCol);
-        private static readonly SolidColorBrush SubTextBrush = UnlockWindowStyle.Frozen(SubTextCol);
-        private static readonly SolidColorBrush MintBrush = UnlockWindowStyle.Frozen(Mint);
-
         public InspectorWindow()
         {
             WindowStyle = WindowStyle.None;
             AllowsTransparency = true;
             Background = Brushes.Transparent;
             ShowInTaskbar = false;
+            AltTabVisibility.Hide(this);
             ShowActivated = false;
             Topmost = true;
             ResizeMode = ResizeMode.NoResize;
 
-            // 가로/세로 크기 + X/Y 좌표 입력 (2행 x 4열)
             _widthBox = CreateNumberBox(ApplySizeFromBoxes);
             _heightBox = CreateNumberBox(ApplySizeFromBoxes);
             _xBox = CreateNumberBox(ApplyPositionFromBoxes);
             _yBox = CreateNumberBox(ApplyPositionFromBoxes);
 
-            var fieldPanel = new Grid { HorizontalAlignment = HorizontalAlignment.Center };
-            for (int i = 0; i < 4; i++)
-                fieldPanel.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            fieldPanel.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-            fieldPanel.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            var fieldPanel = new UniformGrid { Columns = 2, Margin = new Thickness(-3, -3, -3, 0) };
+            fieldPanel.Children.Add(CreateField("가로", _widthBox));
+            fieldPanel.Children.Add(CreateField("세로", _heightBox));
+            fieldPanel.Children.Add(CreateField("X", _xBox));
+            fieldPanel.Children.Add(CreateField("Y", _yBox));
 
-            fieldPanel.Children.Add(CreateFieldLabel("가로", 0, 0, 0));
-            fieldPanel.Children.Add(CreateFieldLabel("세로", 1, 0, 0));
-            fieldPanel.Children.Add(CreateFieldLabel("X", 0, 2, 14));
-            fieldPanel.Children.Add(CreateFieldLabel("Y", 1, 2, 14));
-            fieldPanel.Children.Add(PlaceField(_widthBox, 0, 1));
-            fieldPanel.Children.Add(PlaceField(_heightBox, 1, 1));
-            fieldPanel.Children.Add(PlaceField(_xBox, 0, 3));
-            fieldPanel.Children.Add(PlaceField(_yBox, 1, 3));
-
-            // 투명도 슬라이더 (10~100%) + 우측 % 표시
-            _opacitySlider = new Slider
-            {
-                Minimum = 10,
-                Maximum = 100,
-                Value = 100,
-                Width = 138,
-                TickFrequency = 1,
-                IsSnapToTickEnabled = true,
-                Focusable = false,
-                VerticalAlignment = VerticalAlignment.Center,
-                Margin = new Thickness(8, 0, 8, 0),
-            };
-            _opacityText = new TextBlock
-            {
-                Text = "100%",
-                FontSize = 11,
-                Width = 36,
-                TextAlignment = TextAlignment.Right,
-                Foreground = TextBrush,
-                VerticalAlignment = VerticalAlignment.Center,
-            };
+            (_opacitySlider, _opacityText) = CreateSlider(10, 100, 100, "100%");
             _opacitySlider.ValueChanged += (_, e) =>
             {
                 _opacityText.Text = $"{(int)Math.Round(e.NewValue)}%";
@@ -117,88 +72,35 @@ namespace TWChatOverlay.Views.Unlock
                 AppServices.Get<UiLockService>().SetSelectedOpacity(e.NewValue);
             };
 
-            var opacityRow = new StackPanel
-            {
-                Orientation = Orientation.Horizontal,
-                HorizontalAlignment = HorizontalAlignment.Center,
-                Margin = new Thickness(0, 7, 0, 0),
-            };
-            opacityRow.Children.Add(new TextBlock
-            {
-                Text = "투명도",
-                FontSize = 11,
-                Foreground = SubTextBrush,
-                VerticalAlignment = VerticalAlignment.Center,
-            });
-            opacityRow.Children.Add(_opacitySlider);
-            opacityRow.Children.Add(_opacityText);
-
-            // 폰트 크기 슬라이더 (지원 창에서만 표시) — 투명도 아래
-            _fontSlider = new Slider
-            {
-                Minimum = 10,
-                Maximum = 40,
-                Value = 16,
-                Width = 138,
-                TickFrequency = 1,
-                IsSnapToTickEnabled = true,
-                Focusable = false,
-                VerticalAlignment = VerticalAlignment.Center,
-                Margin = new Thickness(8, 0, 8, 0),
-            };
-            _fontText = new TextBlock
-            {
-                Text = "16",
-                FontSize = 11,
-                Width = 36,
-                TextAlignment = TextAlignment.Right,
-                Foreground = TextBrush,
-                VerticalAlignment = VerticalAlignment.Center,
-            };
+            // 글자 크기는 지원하는 창에서만 보인다
+            (_fontSlider, _fontText) = CreateSlider(10, 40, 16, "16");
             _fontSlider.ValueChanged += (_, e) =>
             {
                 _fontText.Text = $"{(int)Math.Round(e.NewValue)}";
                 if (_suppressFontEvent) return;
                 AppServices.Get<UiLockService>().SetSelectedFontSize(e.NewValue);
             };
-
-            _fontRow = new StackPanel
-            {
-                Orientation = Orientation.Horizontal,
-                HorizontalAlignment = HorizontalAlignment.Center,
-                Margin = new Thickness(0, 7, 0, 0),
-            };
-            _fontRow.Children.Add(new TextBlock
-            {
-                Text = "폰트",
-                FontSize = 11,
-                Foreground = SubTextBrush,
-                VerticalAlignment = VerticalAlignment.Center,
-                Margin = new Thickness(9, 0, 0, 0),
-            });
-            _fontRow.Children.Add(_fontSlider);
-            _fontRow.Children.Add(_fontText);
+            _fontRow = CreateSliderRow("폰트", _fontSlider, _fontText);
 
             var root = new StackPanel();
             root.Children.Add(fieldPanel);
-            root.Children.Add(opacityRow);
+            root.Children.Add(OverlayChrome.MakeDivider(new Thickness(0, 7, 0, 2)));
+            root.Children.Add(CreateSliderRow("투명도", _opacitySlider, _opacityText));
             root.Children.Add(_fontRow);
 
             _panel = new Border
             {
                 Width = PanelWidth,
-                Padding = new Thickness(12, 8, 12, 9),
-                CornerRadius = new CornerRadius(4),
+                Padding = new Thickness(12, 11, 12, 8),
+                CornerRadius = new CornerRadius(OverlayChrome.PanelRadius),
                 BorderThickness = new Thickness(1),
-                Background = PanelBgBrush,
-                BorderBrush = BorderBrushShared,
                 Child = root,
-            };
+            }.Themed(Border.BackgroundProperty, UnlockWindowStyle.Panel).Themed(Border.BorderBrushProperty, UnlockWindowStyle.Border);
 
-            _btnUp = CreateNudgeButton("▲", 0, -1);
-            _btnDown = CreateNudgeButton("▼", 0, 1);
-            _btnLeft = CreateNudgeButton("◀", -1, 0);
-            _btnRight = CreateNudgeButton("▶", 1, 0);
+            _btnUp = CreateNudgeButton("\uE70E", 0, -1);
+            _btnDown = CreateNudgeButton("\uE70D", 0, 1);
+            _btnLeft = CreateNudgeButton("\uE76B", -1, 0);
+            _btnRight = CreateNudgeButton("\uE76C", 1, 0);
 
             _canvas = new Canvas();
             _canvas.Children.Add(_btnUp);
@@ -214,62 +116,122 @@ namespace TWChatOverlay.Views.Unlock
             };
         }
 
-        private RepeatButton CreateNudgeButton(string glyph, int dx, int dy)
+        /// <summary>1px 이동 단추 모양: 둥근 어두운 칸, 마우스를 올리면 민트 테두리.</summary>
+        private static readonly Lazy<ControlTemplate> NudgeTemplate = new(() =>
+        {
+            var face = new FrameworkElementFactory(typeof(Border), "Face");
+            face.SetValue(Border.CornerRadiusProperty, new CornerRadius(5));
+            face.SetValue(Border.BorderThicknessProperty, new Thickness(1));
+            face.SetValue(Border.BackgroundProperty, new TemplateBindingExtension(Control.BackgroundProperty));
+            face.SetValue(Border.BorderBrushProperty, new TemplateBindingExtension(Control.BorderBrushProperty));
+            var glyph = new FrameworkElementFactory(typeof(ContentPresenter));
+            glyph.SetValue(HorizontalAlignmentProperty, HorizontalAlignment.Center);
+            glyph.SetValue(VerticalAlignmentProperty, VerticalAlignment.Center);
+            face.AppendChild(glyph);
+
+            var template = new ControlTemplate(typeof(RepeatButton)) { VisualTree = face };
+            var hover = new Trigger { Property = IsMouseOverProperty, Value = true };
+            hover.Setters.Add(new Setter(Border.BorderBrushProperty, new DynamicResourceExtension(UnlockWindowStyle.Accent), "Face"));
+            template.Triggers.Add(hover);
+            template.Seal();
+            return template;
+        });
+
+        private static RepeatButton CreateNudgeButton(string glyph, int dx, int dy)
         {
             var button = new RepeatButton
             {
                 Content = glyph,
                 Width = ButtonW,
                 Height = ButtonH,
-                FontSize = 10,
+                FontFamily = new FontFamily("Segoe MDL2 Assets"),
+                FontSize = 9,
                 Cursor = Cursors.Hand,
                 Focusable = false,
                 Delay = 400,
                 Interval = 45,
-                Foreground = TextBrush,
-                Background = FieldBgBrush,
-                BorderBrush = BorderBrushShared,
+                Template = NudgeTemplate.Value,
                 ToolTip = "1px 이동 (길게 누르면 반복)",
-            };
+            }.Themed(ForegroundProperty, UnlockWindowStyle.Text)
+             .Themed(BackgroundProperty, UnlockWindowStyle.Panel)
+             .Themed(BorderBrushProperty, UnlockWindowStyle.Border);
             button.Click += (_, _) => AppServices.Get<UiLockService>().NudgeSelected(dx, dy);
             return button;
         }
 
-        private TextBlock CreateFieldLabel(string text, int row, int column, double leftMargin)
+        /// <summary>숫자 칸 하나: 이름은 왼쪽, 값은 오른쪽.</summary>
+        private static Border CreateField(string label, TextBox box)
         {
-            var label = new TextBlock
+            var name = new TextBlock { Text = label, FontSize = 12, VerticalAlignment = VerticalAlignment.Center }
+                .Themed(TextBlock.ForegroundProperty, UnlockWindowStyle.SubText);
+            var content = new DockPanel();
+            DockPanel.SetDock(name, Dock.Left);
+            content.Children.Add(name);
+            content.Children.Add(box);
+
+            var cell = new Border
+            {
+                Height = 28,
+                Margin = new Thickness(3),
+                Padding = new Thickness(8, 0, 4, 0),
+                CornerRadius = new CornerRadius(4),
+                BorderThickness = new Thickness(1),
+                Child = content,
+            }.Themed(Border.BorderBrushProperty, UnlockWindowStyle.Border).Themed(Border.BackgroundProperty, UnlockWindowStyle.Field);
+            box.GotKeyboardFocus += (_, _) => cell.Themed(Border.BorderBrushProperty, UnlockWindowStyle.Accent);
+            box.LostKeyboardFocus += (_, _) => cell.Themed(Border.BorderBrushProperty, UnlockWindowStyle.Border);
+            return cell;
+        }
+
+        private static (Slider Slider, TextBlock Value) CreateSlider(double minimum, double maximum, double value, string text)
+        {
+            var slider = new Slider
+            {
+                Minimum = minimum,
+                Maximum = maximum,
+                Value = value,
+                TickFrequency = 1,
+                IsSnapToTickEnabled = true,
+                Focusable = false,
+                VerticalAlignment = VerticalAlignment.Center,
+                Margin = new Thickness(8, 0, 8, 0),
+            };
+            slider.SetResourceReference(StyleProperty, "MintSliderStyle");
+            var valueText = new TextBlock
             {
                 Text = text,
-                FontSize = 11,
-                Foreground = SubTextBrush,
+                FontSize = 12,
+                FontWeight = FontWeights.SemiBold,
+                Width = 36,
+                TextAlignment = TextAlignment.Right,
                 VerticalAlignment = VerticalAlignment.Center,
-                Margin = new Thickness(leftMargin, 0, 8, 0),
-            };
-            return PlaceField(label, row, column);
+            }.Themed(TextBlock.ForegroundProperty, UnlockWindowStyle.Accent);
+            return (slider, valueText);
         }
 
-        private static T PlaceField<T>(T element, int row, int column) where T : UIElement
+        private static DockPanel CreateSliderRow(string label, Slider slider, TextBlock value)
         {
-            Grid.SetRow(element, row);
-            Grid.SetColumn(element, column);
-            return element;
+            var name = new TextBlock { Text = label, FontSize = 12, Width = 38, VerticalAlignment = VerticalAlignment.Center }
+                .Themed(TextBlock.ForegroundProperty, UnlockWindowStyle.Label);
+            var row = new DockPanel { Height = 24 };
+            DockPanel.SetDock(name, Dock.Left);
+            DockPanel.SetDock(value, Dock.Right);
+            row.Children.Add(name);
+            row.Children.Add(value);
+            row.Children.Add(slider);
+            return row;
         }
 
-        private TextBox CreateNumberBox(Action commit)
+        private static TextBox CreateNumberBox(Action commit)
         {
             var box = new TextBox
             {
-                Width = 64,
-                Height = 22,
-                Margin = new Thickness(0, 2, 0, 2),
-                FontSize = 11,
-                TextAlignment = TextAlignment.Center,
+                FontSize = 12.5,
+                TextAlignment = TextAlignment.Right,
                 VerticalContentAlignment = VerticalAlignment.Center,
-                Foreground = TextBrush,
-                Background = FieldBgBrush,
-                BorderBrush = BorderBrushShared,
-                CaretBrush = MintBrush,
-            };
+                Background = Brushes.Transparent,
+                BorderThickness = new Thickness(0),
+            }.Themed(ForegroundProperty, UnlockWindowStyle.Text).Themed(System.Windows.Controls.Primitives.TextBoxBase.CaretBrushProperty, UnlockWindowStyle.Accent);
             box.KeyDown += (_, e) =>
             {
                 if (e.Key == Key.Enter)
@@ -377,7 +339,7 @@ namespace TWChatOverlay.Views.Unlock
             Canvas.SetLeft(_btnDown, originX + tw / 2 - ButtonW / 2);
             Canvas.SetTop(_btnDown, VertZone + th + 4);
 
-            // 정보 패널: 기본은 창 상단(▲ 버튼 위), 화면 위쪽에 붙어 있으면 하단(▼ 버튼 아래)
+            // 정보 패널: 기본은 창 상단(위 버튼 위), 화면 위쪽에 붙어 있으면 하단(아래 버튼 밑)
             double panelHeight = _panel.ActualHeight > 0 ? _panel.ActualHeight : 140;
             bool showBelow = target.Top - (ButtonH + Gap * 2 + panelHeight) < SystemParameters.VirtualScreenTop + 4;
 

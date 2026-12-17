@@ -1,90 +1,34 @@
-﻿using System.Linq;
+﻿using System;
 using System.Windows;
+using TWChatOverlay.Views;
 
 namespace TWChatOverlay.Services
 {
     /// <summary>
-    /// 메시지 박스가 다른 창 뒤로 숨지 않도록 소유자와 최상단 상태를 보정합니다.
+    /// 앱 모양의 알림 창을 띄운다. 단추 · 결과 값은 윈도우 MessageBox와 같은 형식을 쓴다.
+    /// 확인 · 확인/취소가 아닌 단추 구성이나 창을 띄우지 못한 경우에는 윈도우 MessageBox로 보여 준다.
     /// </summary>
     public static class DialogService
     {
-        public static MessageBoxResult ShowTopmost(
-            Window? owner,
-            string messageBoxText,
-            string caption,
-            MessageBoxButton button,
-            MessageBoxImage icon,
-            MessageBoxResult defaultResult = MessageBoxResult.None)
+        public static MessageBoxResult Show(string message, string caption, MessageBoxButton button, MessageBoxImage icon)
+            => Show(null, message, caption, button, icon);
+
+        /// <summary><paramref name="owner"/>가 보이는 창이면 그 가운데, 아니면 화면 가운데에 띄운다.</summary>
+        public static MessageBoxResult Show(Window? owner, string message, string caption, MessageBoxButton button, MessageBoxImage icon)
         {
-            Window? resolvedOwner = ResolveOwner(owner);
-            if (resolvedOwner != null)
-            {
-                return ShowWithOwner(resolvedOwner, messageBoxText, caption, button, icon, defaultResult);
-            }
-
-            var tempOwner = new Window
-            {
-                Width = 0,
-                Height = 0,
-                Left = SystemParameters.VirtualScreenLeft,
-                Top = SystemParameters.VirtualScreenTop,
-                WindowStyle = WindowStyle.None,
-                ResizeMode = ResizeMode.NoResize,
-                ShowInTaskbar = false,
-                ShowActivated = true,
-                AllowsTransparency = true,
-                Opacity = 0,
-                Topmost = true
-            };
-
-            try
-            {
-                tempOwner.Show();
-                return MessageBox.Show(tempOwner, messageBoxText, caption, button, icon, defaultResult);
-            }
-            finally
-            {
-                try { tempOwner.Close(); } catch { }
-            }
-        }
-
-        private static MessageBoxResult ShowWithOwner(
-            Window owner,
-            string messageBoxText,
-            string caption,
-            MessageBoxButton button,
-            MessageBoxImage icon,
-            MessageBoxResult defaultResult)
-        {
-            bool originalTopmost = owner.Topmost;
-
-            try
-            {
-                owner.Topmost = true;
-                return MessageBox.Show(owner, messageBoxText, caption, button, icon, defaultResult);
-            }
-            finally
+            if (button is MessageBoxButton.OK or MessageBoxButton.OKCancel)
             {
                 try
                 {
-                    owner.Topmost = originalTopmost;
+                    return MessageDialogWindow.Show(owner, message, caption, button == MessageBoxButton.OKCancel, icon);
                 }
-                catch { }
-            }
-        }
-
-        private static Window? ResolveOwner(Window? owner)
-        {
-            if (owner != null && owner.IsLoaded && owner.IsVisible)
-            {
-                return owner;
+                catch (Exception ex)
+                {
+                    AppLogger.Warn("Message dialog failed; falling back to the system message box.", ex);
+                }
             }
 
-            return Application.Current?.Windows
-                .OfType<Window>()
-                .Where(window => window.IsVisible)
-                .OrderByDescending(window => window.IsActive)
-                .FirstOrDefault();
+            return MessageBox.Show(message, caption, button, icon);
         }
     }
 }

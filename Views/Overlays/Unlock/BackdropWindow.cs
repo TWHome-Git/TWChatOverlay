@@ -44,8 +44,7 @@ namespace TWChatOverlay.Views.Unlock
 
         private static DrawingBrush CreateGridBrush()
         {
-            var line = Color.FromArgb(0x70, 0x0C, 0xD2, 0x9D);
-            var pen = new Pen(new SolidColorBrush(line), 2);
+            var pen = new Pen(OverlayChrome.MintWithAlpha(0x70), 2);
             var drawing = new GeometryDrawing
             {
                 Pen = pen,

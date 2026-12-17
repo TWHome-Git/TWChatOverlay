@@ -356,24 +356,14 @@ namespace TWChatOverlay.Views
                 EnsureAbandonWeeklySummaryCurrent(DateTime.Today);
                 bool isAbandonCountEntry = DailyWeeklyLogAnalyzer.TryMatchAbandonRoadCount(parseResult.FormattedText, out _);
 
-                if (AbandonSummaryCalculator.TryAccumulate(parseResult.FormattedText, ref _AbandonWeeklySummary))
-                {
+                bool isGain = AbandonSummaryCalculator.TryAccumulate(parseResult.FormattedText, ref _AbandonWeeklySummary);
+                if (isGain)
                     _itemCalendarWindow?.ApplyRealtimeAbandonLog(parseResult.FormattedText, DateTime.Today);
 
-                    if (_settings.ShowAbandonRoadSummaryWindow &&
-                        WindowState != WindowState.Minimized)
-                    {
-                        ShowAbandonRoadSummaryWindow(previewMode: false, restartLifetime: true, activateWindow: false);
-                        _AbandonRoadSummaryWindow?.UpdateSummary(_AbandonWeeklySummary);
-                    }
-                }
-                else if (isAbandonCountEntry &&
-                         _settings.ShowAbandonRoadSummaryWindow &&
-                         WindowState != WindowState.Minimized)
-                {
-                    ShowAbandonRoadSummaryWindow(previewMode: false, restartLifetime: true, activateWindow: false);
-                    _AbandonRoadSummaryWindow?.UpdateSummary(_AbandonWeeklySummary);
-                }
+                if ((isGain || isAbandonCountEntry) &&
+                    _settings.ShowAbandonRoadSummaryWindow &&
+                    WindowState != WindowState.Minimized)
+                    WeeklyStatsWindow.ShowAbandonRoadLive(_settings, _AbandonWeeklySummary, isNewRun: isAbandonCountEntry);
             });
 
             if (shouldRunLiveUiEffects)

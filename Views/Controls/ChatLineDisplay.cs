@@ -531,7 +531,7 @@ namespace TWChatOverlay.Views
         private static Brush CreateSelectionBrush()
         {
             // 앱 강조색(민트)을 반투명으로
-            Color accent = Application.Current?.TryFindResource("AccentColor") is Color c ? c : Color.FromRgb(0x0C, 0xD2, 0x9D);
+            Color accent = Services.ThemeBrushes.Accent;
             var brush = new SolidColorBrush(Color.FromArgb(0x66, accent.R, accent.G, accent.B));
             brush.Freeze();
             return brush;

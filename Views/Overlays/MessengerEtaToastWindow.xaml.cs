@@ -80,22 +80,20 @@ namespace TWChatOverlay.Views
                  || c is >= '가' and <= '힣' || c is >= 'ㄱ' and <= 'ㅣ');
 
         /// <summary>
-        /// 상대마다 한 줄: 왼쪽에 아이디, 오른쪽에 레벨 알약.
+        /// 상대마다 타일 하나: 왼쪽에 아이디, 오른쪽에 레벨 알약.
         /// 아이디에 한글·영문·숫자 아닌 글자가 있으면 그 글자를 빨갛게 칠하고 아래에 "주의" 줄을 붙인다 (닮은 아이디 사칭 대비).
         /// "길드"·"클랜"·"M-" 같은 의심 문구가 들어 있어도 그 부분을 빨갛게 칠하고 주의 줄을 붙인다.
         /// 랭킹에 닮은 아이디가 있으면(YulLin ↔ YuILin, 드드해 ↔ 뜨뜨해·드드해1) 그 아이디와 레벨을 아래에 빨갛게 적고,
         /// 길이가 같은 닮은꼴이면 어느 글자가 다른지 아이디 안에서 빨갛게 칠한다.
         /// 주의 표시는 랭킹에 없는 아이디에만 붙인다 — 랭킹에 있으면 실제 캐릭터가 확인된 것이다.
-        /// 알약은 채팅창의 레벨 구간 색을 글자·테두리에, 같은 색의 옅은 물결을 배경에 쓴다. 랭킹에 없으면 흐린 "정보 없음".
+        /// 알약은 채팅창의 레벨 구간 색을 글자에, 같은 색을 옅게 배경에 쓴다. 랭킹에 없으면 흐린 "정보 없음".
         /// </summary>
         private void RebuildRows()
         {
             EntryList.Children.Clear();
             double scale = _fontSize / 20.0; // 기본 글자 크기 20 기준 비율
-            for (int i = 0; i < _entries.Count; i++)
+            foreach (MessengerEtaEntry entry in _entries)
             {
-                MessengerEtaEntry entry = _entries[i];
-
                 var idText = new TextBlock { FontSize = _fontSize, FontWeight = FontWeights.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis };
                 idText.SetResourceReference(TextBlock.ForegroundProperty, "TextBrush");
                 bool hasSpecial = false;
@@ -145,9 +143,8 @@ namespace TWChatOverlay.Views
                 var pill = new Border
                 {
                     Child = pillText,
-                    CornerRadius = new CornerRadius(20),
-                    Padding = new Thickness(Math.Round(10 * scale) + 2, 1, Math.Round(10 * scale) + 2, 2),
-                    BorderThickness = new Thickness(1),
+                    CornerRadius = new CornerRadius(10),
+                    Padding = new Thickness(Math.Round(8 * scale) + 1, 1, Math.Round(8 * scale) + 1, 2),
                     VerticalAlignment = VerticalAlignment.Center,
                     Margin = new Thickness(10, 0, 0, 0),
                 };
@@ -155,17 +152,15 @@ namespace TWChatOverlay.Views
                 {
                     Color color = ChatBrushResolver.ToBrush(ChatLineComposer.EtaLevelRangeHex(entry.Level.Value, _settings)).Color;
                     pillText.Foreground = new SolidColorBrush(color);
-                    pill.BorderBrush = new SolidColorBrush(Color.FromArgb(0x80, color.R, color.G, color.B));
-                    pill.Background = new SolidColorBrush(Color.FromArgb(0x22, color.R, color.G, color.B));
+                    pill.Background = new SolidColorBrush(Color.FromArgb(0x33, color.R, color.G, color.B));
                 }
                 else
                 {
                     pillText.SetResourceReference(TextBlock.ForegroundProperty, "OverlayMutedTextBrush");
-                    pill.SetResourceReference(Border.BorderBrushProperty, "ControlBorderBrush");
-                    pill.Background = Brushes.Transparent;
+                    pill.SetResourceReference(Border.BackgroundProperty, "OverlayTileEvenPillBrush");
                 }
 
-                var row = new Grid { Margin = new Thickness(6, 4, 6, 4) };
+                var row = new Grid();
                 row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
                 row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
                 row.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
@@ -177,15 +172,9 @@ namespace TWChatOverlay.Views
                 row.Children.Add(idText);
                 row.Children.Add(pill);
                 row.Children.Add(left);
-                EntryList.Children.Add(row);
-
-                // 줄 사이 가는 구분선
-                if (i < _entries.Count - 1)
-                {
-                    var rule = new Border { Height = 1, Margin = new Thickness(4, 0, 4, 0), Opacity = 0.7 };
-                    rule.SetResourceReference(Border.BackgroundProperty, "OverlayCardBorderBrush");
-                    EntryList.Children.Add(rule);
-                }
+                Border tile = OverlayTiles.MakeTile(row, new Thickness(12, 6, 8, 7));
+                tile.Margin = new Thickness(0, 0, 0, 6);
+                EntryList.Children.Add(tile);
             }
         }
 

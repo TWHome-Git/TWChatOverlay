@@ -193,7 +193,7 @@ namespace TWChatOverlay.Services
 
         /// <summary>
         /// 창 목록에 올릴 창인지: 지금 떠 있고, 잠금 해제 모드에서만 옮길 수 있는 오버레이 창.
-        /// 잠금 상태에서도 언제든 끌 수 있는 창(달력·메모·일일/주간 컨텐츠·외치기 다시 보기·사냥 기록·주간 득템 통계·
+        /// 잠금 상태에서도 언제든 끌 수 있는 창(달력·메모·일일/주간 컨텐츠·외치기 다시 보기·사냥 기록·주간 통계·
         /// 던전 타이머·디버그 로그 테스트)은 배치하려고 잠금을 풀 필요가 없으므로 뺀다.
         /// </summary>
         private static bool IsListable(Window window)
@@ -549,6 +549,8 @@ namespace TWChatOverlay.Services
                 TWChatOverlay.Views.ChatCloneWindow clone => $"ChatCloneWindow{clone.Slot}",
                 TWChatOverlay.Views.BuffTrackerHelperWindow => nameof(TWChatOverlay.Views.BuffTrackerWindow),
                 TWChatOverlay.Views.ItemDropHelperWindow => nameof(TWChatOverlay.Views.ItemDropToastWindow),
+                // 저장된 투명도를 이어 쓰려고 어밴던로드 통계 창의 이름을 키로 둔다
+                TWChatOverlay.Views.WeeklyStatsWindow => "AbandonRoadSummaryWindow",
                 _ => window.GetType().Name,
             };
 
@@ -673,7 +675,6 @@ namespace TWChatOverlay.Services
             return window.GetType().Name switch
             {
                 "MainWindow" => "채팅창",
-                "AbandonRoadSummaryWindow" => "어밴던로드 통계",
                 "BossAlertToastWindow" => "필드 보스 알림창",
                 "ExpTrackerWindow" => "경험치 추적창",
                 "ExperienceAlertWindow" => "경험치 누적 알림",
@@ -687,7 +688,6 @@ namespace TWChatOverlay.Services
                 "MessengerEtaToastWindow" => "1:1 대화 에타 표시",
                 "ToastStackPreviewWindow" => string.IsNullOrWhiteSpace(window.Title) ? "알림 표시 위치" : window.Title,
                 "RecaptureSupplyWindow" => "보급품 탈환",
-                "TreasurySummaryWindow" => "보물창고 통계",
                 _ => string.IsNullOrWhiteSpace(window.Title) ? window.GetType().Name : window.Title,
             };
         }

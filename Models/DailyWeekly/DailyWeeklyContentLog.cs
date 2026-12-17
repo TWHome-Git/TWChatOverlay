@@ -36,6 +36,7 @@ namespace TWChatOverlay.Models
                 _detail = value;
                 OnPropertyChanged();
                 OnPropertyChanged(nameof(DisplayName));
+                OnPropertyChanged(nameof(ShortName));
             }
         }
 
@@ -192,6 +193,61 @@ namespace TWChatOverlay.Models
             return string.Join(' ', p.Take(p.Length - shared));
         }
 
+        /// <summary>묶음 안에서 쓰는 짧은 이름. 묶음 이름에 이미 있는 말을 덜어낸다 ("이클립스 코어 마스터" 안의 "로카고스 코어 마스터" -> "로카고스").</summary>
+        public string ShortName
+        {
+            get
+            {
+                if (string.IsNullOrWhiteSpace(ParentName)) return DisplayName;
+
+                string[] parent = ParentName!.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+                string result = string.Join(' ', DisplayName.Split(' ', StringSplitOptions.RemoveEmptyEntries)
+                    .Where(word => word != "-" && word != "던전" && !parent.Contains(word)));
+                return result.Length > 0 ? result : DisplayName;
+            }
+        }
+
+        /// <summary>짧은 이름 옆에 붙이는 묶음 표시. 같은 이름이 여러 묶음에 있어 구분한다 ("이클립스 코어 마스터" -> "코어 마스터").</summary>
+        public string GroupCaption
+        {
+            get
+            {
+                string[] words = (ParentName ?? string.Empty).Split(' ', StringSplitOptions.RemoveEmptyEntries)
+                    .Where(word => word != "주간").ToArray();
+                return string.Join(' ', words.Length > 1 ? words.Skip(1) : words);
+            }
+        }
+
+        /// <summary>하나 이상 했고 아직 다 채우지 못한 항목.</summary>
+        public bool IsInProgress => !HasChildren && HasCount && _currentCount > 0 && !IsCleared;
+
+        public int DoneCount => HasCount ? _currentCount : (IsCleared ? 1 : 0);
+        public string RequiredDisplay => $"/{EffectiveRequiredCount}";
+
+        public int GroupTotal => EnabledLeaves().Count();
+        public int GroupCleared => EnabledLeaves().Count(x => x.IsCleared);
+        public double GroupRatio => GroupTotal > 0 ? (double)GroupCleared / GroupTotal : 0;
+        public string GroupClearedDisplay => $"{GroupCleared}";
+        public string GroupTotalDisplay => $"/{GroupTotal}";
+
+        private IEnumerable<DailyWeeklyContentLog> EnabledLeaves()
+            => HasChildren
+                ? _children!.Where(x => x.IsEnabled).SelectMany(x => x.HasChildren ? x.EnabledLeaves() : new[] { x })
+                : Enumerable.Empty<DailyWeeklyContentLog>();
+
+        private bool _isExpanded = true;
+        /// <summary>묶음을 펼쳐 보는지 (화면 표시용, 저장하지 않는다).</summary>
+        public bool IsExpanded
+        {
+            get => _isExpanded;
+            set
+            {
+                if (_isExpanded == value) return;
+                _isExpanded = value;
+                OnPropertyChanged();
+            }
+        }
+
         private string CountDisplay => $"{_currentCount}/{MaxCount}";
 
         public string VisualCountDisplay => HasCount ? CountDisplay : (IsCleared ? "1/1" : "0/1");
@@ -259,6 +315,21 @@ namespace TWChatOverlay.Models
 
         public event PropertyChangedEventHandler? PropertyChanged;
         protected void OnPropertyChanged([CallerMemberName] string? name = null)
-            => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
+        {
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
+
+            if (name == nameof(VisualCountDisplay))
+            {
+                OnPropertyChanged(nameof(DoneCount));
+                OnPropertyChanged(nameof(RequiredDisplay));
+                OnPropertyChanged(nameof(IsInProgress));
+            }
+            else if (name == nameof(IsCleared) && HasChildren)
+            {
+                OnPropertyChanged(nameof(GroupRatio));
+                OnPropertyChanged(nameof(GroupClearedDisplay));
+                OnPropertyChanged(nameof(GroupTotalDisplay));
+            }
+        }
     }
 }

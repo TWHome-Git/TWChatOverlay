@@ -97,8 +97,8 @@ namespace TWChatOverlay.Views
 
         private void ShowUnlockPositionWindows()
         {
-            // 어밴던로드 주간 합계
-            ShowAbandonRoadSummaryWindow(previewMode: true, restartLifetime: false, activateWindow: false, forcePreview: true);
+            // 주간 통계 (어밴던로드 · 보물창고에서 저절로 뜨는 자리)
+            WeeklyStatsWindow.ShowPositionPreview(_settings);
 
             // 통합 알림 스택 앵커 (외치기·던전 카운터·누적 경험치·아이템·필드 보스)
             AppServices.Get<ToastStackService>().ShowPositionPreview(_settings);
@@ -128,9 +128,6 @@ namespace TWChatOverlay.Views
 
             // 보급품 탈환 발판 순서 창 위치
             AppServices.Get<RecaptureSupplyPadOrderService>().ShowPositionPreview(_settings);
-
-            // 심연의 보물창고 주간 통계 (기능 켜짐 시)
-            TreasurySummaryWindow.ShowPositionPreview(_settings);
 
             // 어비스 패턴 알림(감전·반사) 위치
             DungeonAlertWindow.ShowPositionPreview(_settings);
@@ -165,7 +162,6 @@ namespace TWChatOverlay.Views
             AppServices.Get<MessengerEtaToastService>().ClosePositionPreview(_settings);
             AppServices.Get<RecaptureSupplyAlertService>().ClosePositionPreview();
             AppServices.Get<RecaptureSupplyPadOrderService>().ClosePositionPreview();
-            TreasurySummaryWindow.ClosePositionPreview();
             DungeonAlertWindow.ClosePositionPreview();
             AppServices.Get<ContentTimerService>().ClosePositionPreview();
             CloseAddonPositionPreviewWindows(savePositions: true, restoreNormalWindows: true);
@@ -250,11 +246,7 @@ namespace TWChatOverlay.Views
                             if (_settings.EnableAbandonRoadCountAlert)
                                 AppServices.Get<ToastStackService>().ShowPositionPreview(_settings);
                             if (_settings.ShowAbandonRoadSummaryWindow)
-                            {
-                                ShowAbandonRoadSummaryWindow(previewMode: true, restartLifetime: false, activateWindow: false, forcePreview: true);
-                                if (_AbandonRoadSummaryWindow != null)
-                                    _AbandonRoadSummaryWindow.Topmost = true;
-                            }
+                                WeeklyStatsWindow.ShowPositionPreview(_settings);
                             break;
                         case 4: // 갈망하는 즐거움: 알림 앵커
                             if (_settings.EnableCravingPleasureCountAlert)
@@ -287,7 +279,6 @@ namespace TWChatOverlay.Views
 
         private void CloseAddonPositionPreviewWindows(bool savePositions, bool restoreNormalWindows)
         {
-            // 어밴던로드 통계창 위치는 창이 닫히며 스스로 저장한다 (OverlayWindowBase.PersistBoundsOnClose)
             if (savePositions)
                 AppServices.Get<ToastStackService>().SaveCurrentPosition(_settings);
 
@@ -295,6 +286,7 @@ namespace TWChatOverlay.Views
             AppServices.Get<RecaptureSupplyAlertService>().ClosePositionPreview();
             AppServices.Get<RecaptureSupplyPadOrderService>().ClosePositionPreview();
             AppServices.Get<ContentTimerService>().ClosePositionPreview();
+            WeeklyStatsWindow.ClosePositionPreview();
             SubAddonWindow.Instance?.Hide();
             ItemDropHelperWindow.Instance?.Close();
             BuffTrackerHelperWindow.Instance?.Close();
@@ -306,15 +298,6 @@ namespace TWChatOverlay.Views
                 ApplyBuffTrackerHelperWindowSettings();
                 ApplyBuffTrackerWindowSettings(); // 잠금 해제 동안 닫혀 있던 실제 버프창 복원
                 PersistSettings();
-            }
-
-            if (_AbandonRoadSummaryWindow != null)
-            {
-                try
-                {
-                    _AbandonRoadSummaryWindow.Close();
-                }
-                catch { }
             }
         }
 
@@ -384,7 +367,6 @@ namespace TWChatOverlay.Views
             {
                 _dailyWeeklyContentOverlay?.ApplyStoredBounds(_settings);
                 _itemCalendarWindow?.ApplyStoredBounds(_settings);
-                _AbandonRoadSummaryWindow?.ApplyStoredBounds(_settings);
                 _expTrackerWindow?.ApplyStoredBounds(_settings);
             }
             catch (Exception ex) { AppLogger.Warn("Failed to reapply overlay window positions.", ex); }
@@ -404,7 +386,7 @@ namespace TWChatOverlay.Views
             // 잠금 해제 미리보기로 떠 있을 수 있는 창들 — 각 서비스가 창이 없으면 아무것도 하지 않는다
             try
             {
-                TreasurySummaryWindow.ApplyStoredPosition(_settings);
+                WeeklyStatsWindow.ApplyStoredPosition(_settings);
                 AppServices.Get<RecaptureSupplyAlertService>().ApplyStoredBounds(_settings);
                 AppServices.Get<RecaptureSupplyPadOrderService>().ApplyStoredBounds(_settings);
                 AppServices.Get<ContentTimerService>().ApplyStoredBounds(_settings);
@@ -595,59 +577,6 @@ namespace TWChatOverlay.Views
             catch (Exception ex)
             {
                 AppLogger.Warn("Failed to apply DailyWeekly window visibility.", ex);
-            }
-        }
-
-        /// <summary>
-        /// 채팅창 표시 여부와는 무관하다 — 일일/주간·버프 추적 같은 다른 보조 창처럼 채팅창을 꺼 둬도 뜬다
-        /// (채팅창을 끄고 일일/주간 창만 쓰는 사람은 통계 버튼을 눌러도 아무것도 뜨지 않았다).
-        /// 메인 창이 최소화됐을 때만 숨긴다.
-        /// </summary>
-        private bool CanShowAbandonRoadSummaryWindow(bool previewMode)
-        {
-            if (previewMode || _isAddonPositionMode)
-                return true;
-
-            return WindowState != WindowState.Minimized;
-        }
-
-        private void ApplyAbandonRoadSummaryWindowVisibility()
-        {
-            try
-            {
-                if (_AbandonRoadSummaryWindow == null)
-                    return;
-
-                if (_isAddonPositionMode)
-                {
-                    ShowAbandonRoadSummaryWindow(previewMode: true, restartLifetime: false);
-                    return;
-                }
-
-                bool canShow = _settings.ShowAbandonRoadSummaryWindow && CanShowAbandonRoadSummaryWindow(previewMode: false);
-                if (!canShow)
-                {
-                    try { _AbandonRoadSummaryWindow.Close(); } catch { } // 사용하지 않을 땐 닫아 메모리 회수
-                    return;
-                }
-
-                if (!_AbandonRoadSummaryWindow.IsVisible && _AbandonRoadSummaryWindow.IsAutoClosePending)
-                {
-                    ShowAbandonRoadSummaryWindow(previewMode: false, restartLifetime: false);
-                    return;
-                }
-
-                if (_AbandonRoadSummaryWindow.IsVisible)
-                {
-                    bool shouldTopmost = Topmost;
-                    _AbandonRoadSummaryWindow.Topmost = shouldTopmost;
-                    if (shouldTopmost)
-                        TopmostWindowHelper.BringToTopmost(_AbandonRoadSummaryWindow);
-                }
-            }
-            catch (Exception ex)
-            {
-                AppLogger.Warn("Failed to apply Abandon summary window visibility.", ex);
             }
         }
 

@@ -15,7 +15,7 @@ namespace TWChatOverlay.Views
             InitializeComponent();
             FontFamily = fontFamily;
             ItemNameText.FontFamily = fontFamily;
-            ItemNameText.Text = $"[{itemName}] 획득";
+            ItemNameText.Text = itemName;
 
             var sharedSettings = ToastPresentationHelper.FindSharedSettings();
             if (sharedSettings != null)
@@ -28,11 +28,13 @@ namespace TWChatOverlay.Views
                 if (iconUri != null)
                 {
                     ItemIcon.Source = PackImageCache.Get(iconUri);
-                    ItemIcon.Visibility = Visibility.Visible;
+                    ItemIconBox.Visibility = Visibility.Visible;
                 }
             }
             catch { }
-            ItemNameText.Foreground = (Brush?)ChatBrushResolver.ForItemGrade(grade) ?? Brushes.White;
+            Brush gradeBrush = (Brush?)ChatBrushResolver.ForItemGrade(grade) ?? Brushes.White;
+            ItemNameText.Foreground = gradeBrush;
+            Card.BorderBrush = gradeBrush;
         }
 
         protected override bool ApplyAppFont => false;          // 생성자 인자의 폰트를 쓴다

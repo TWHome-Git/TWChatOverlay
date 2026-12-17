@@ -21,6 +21,9 @@ namespace TWChatOverlay.Services
         void SetGroupOpacity(string groupKey, double opacityPercent);
         void ApplyToOpenWindows(string? groupKey = null);
         void Apply(double opacityPercent);
+
+        /// <summary>앱 전역과 열린 창 모두에 저장된 값을 다시 적용한다 (배경색 테마가 바뀐 뒤).</summary>
+        void ReapplyAll();
     }
 
     /// <summary>
@@ -32,7 +35,7 @@ namespace TWChatOverlay.Services
     ///   앱 전역 리소스에 적용합니다.
     ///
     /// 텍스트/아이콘/테두리는 영향을 받지 않아 가독성이 유지됩니다.
-    /// 그룹 정의 같은 상수 데이터는 정적으로 두고, 설정 연결·원색 캐시·이벤트는 인스턴스 상태다.
+    /// 그룹 정의 같은 상수 데이터는 정적으로 두고, 설정 연결·이벤트는 인스턴스 상태다.
     /// </summary>
     public sealed class OverlayOpacityService : IOverlayOpacityService
     {
@@ -65,7 +68,7 @@ namespace TWChatOverlay.Services
             new GroupDefinition
             {
                 Key = GroupAbaddon,
-                WindowTypes = new[] { "AbandonRoadSummaryWindow" },
+                WindowTypes = new[] { "WeeklyStatsWindow" },
             },
         };
 
@@ -76,18 +79,20 @@ namespace TWChatOverlay.Services
         private static readonly string[] Targets =
         {
             "OverlayWindowBackgroundBrush",
+            "ChatBackgroundBrush",
+            "DarkInsetBrush",
             "OverlayPanelBackgroundBrush",
             "OverlayShellBackgroundBrush",
             "OverlaySurfaceBackgroundBrush",
             "OverlaySurfaceAltBackgroundBrush",
             "OverlayCardBackgroundBrush",
+            "OverlayTileBackgroundBrush",
+            "OverlayTileBestBackgroundBrush",
             "OverlayHeaderBackgroundBrush",
             "OverlayDragBarBackgroundBrush",
         };
 
         private readonly ChatSettings _settings;
-        // 원본 RGB를 최초 1회 캡처 (알파만 바꾸고 색상은 보존)
-        private readonly Dictionary<string, Color> _baseColors = new();
         private bool _classHandlerRegistered;
 
         public OverlayOpacityService(ChatSettings settings)
@@ -99,6 +104,12 @@ namespace TWChatOverlay.Services
 
         /// <summary>설정 초기화처럼 여러 그룹이 한꺼번에 바뀐 뒤 창의 슬라이더를 갱신시킨다.</summary>
         public void NotifyAllGroupsChanged() => GroupOpacityChanged?.Invoke(null);
+
+        public void ReapplyAll()
+        {
+            Apply(_settings.OverlayOpacityPercent);
+            ApplyToOpenWindows();
+        }
 
         public void Initialize()
         {
@@ -172,14 +183,11 @@ namespace TWChatOverlay.Services
 
                 byte alpha = ToAlpha(opacityPercent);
 
-                foreach (var key in Targets)
-                {
-                    if (!TryGetBaseColor(app, key, out var baseColor)) continue;
-
-                    // 최상위 리소스 딕셔너리에 덮어써서 병합 딕셔너리(Styles.xaml) 값을 가린다.
-                    // DynamicResource 참조는 키 변경 알림을 받아 즉시 다시 그린다.
-                    app.Resources[key] = CreateBrush(alpha, baseColor);
-                }
+                // 최상위 리소스 딕셔너리에 덮어써서 병합 딕셔너리(Styles.xaml) 값을 가린다.
+                // DynamicResource 참조는 키 변경 알림을 받아 즉시 다시 그린다.
+                Override(app.Resources, app.Resources, alpha);
+                // 밝은 테마에서 어둡게 남는 자리도 같은 값을 따른다 (다른 테마에서는 비어 있다)
+                Override(DarkScope.Palette, DarkScope.Palette, alpha);
             }
             catch (Exception ex)
             {
@@ -199,15 +207,24 @@ namespace TWChatOverlay.Services
 
                 byte alpha = ToAlpha(opacityPercent);
 
-                foreach (var key in Targets)
-                {
-                    if (!TryGetBaseColor(app, key, out var baseColor)) continue;
-                    window.Resources[key] = CreateBrush(alpha, baseColor);
-                }
+                Override(window.Resources, app.Resources, alpha);
             }
             catch (Exception ex)
             {
                 AppLogger.Warn($"Failed to apply overlay opacity to {window.GetType().Name} ({opacityPercent}%).", ex);
+            }
+        }
+
+        /// <summary><paramref name="source"/>의 병합 사전에 있는 원색에 알파를 입혀 <paramref name="target"/> 맨 위에 덮는다.</summary>
+        private static void Override(ResourceDictionary target, ResourceDictionary source, byte alpha)
+        {
+            foreach (var key in Targets)
+            {
+                // 이 테마에 없거나 칠하지 않는(투명한) 바탕이면 다른 테마에서 덮어 둔 것을 걷는다
+                if (TryGetBaseColor(source, key, out var baseColor) && baseColor.A > 0)
+                    target[key] = CreateBrush(alpha, baseColor);
+                else
+                    target.Remove(key);
             }
         }
 
@@ -241,15 +258,20 @@ namespace TWChatOverlay.Services
             return brush;
         }
 
-        private bool TryGetBaseColor(Application app, string key, out Color baseColor)
+        /// <summary>
+        /// 지금 테마의 원색. 리소스 맨 위에는 이 서비스가 덮어쓴 붓이 있으므로 병합 사전(Styles.xaml · 테마)에서 찾는다.
+        /// 나중에 얹은 사전이 이긴다.
+        /// </summary>
+        private static bool TryGetBaseColor(ResourceDictionary resources, string key, out Color baseColor)
         {
-            if (_baseColors.TryGetValue(key, out baseColor)) return true;
-
-            if (app.TryFindResource(key) is SolidColorBrush existing)
+            var dictionaries = resources.MergedDictionaries;
+            for (int i = dictionaries.Count - 1; i >= 0; i--)
             {
-                baseColor = existing.Color;
-                _baseColors[key] = baseColor;
-                return true;
+                if (dictionaries[i].Contains(key) && dictionaries[i][key] is SolidColorBrush brush)
+                {
+                    baseColor = brush.Color;
+                    return true;
+                }
             }
 
             baseColor = default;

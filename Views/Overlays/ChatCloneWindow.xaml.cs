@@ -114,6 +114,7 @@ namespace TWChatOverlay.Views
         {
             InitializeComponent();
             _settings = settings ?? throw new ArgumentNullException(nameof(settings));
+            ChatTabColors.Bind(TabButtons, _settings);
 
             int? slot = AppServices.Get<ChatWindowHub>().RegisterClone(preferredSlot);
             if (slot == null)

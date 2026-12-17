@@ -13,6 +13,7 @@ namespace TWChatOverlay.Views
         {
             InitializeComponent();
             WindowFontService.Apply(this);
+            AltTabVisibility.Hide(this);
             Loaded += SubMenuWindow_Loaded;
             UseLayoutRounding = true;
             SnapsToDevicePixels = true;
@@ -86,10 +87,9 @@ namespace TWChatOverlay.Views
                     HostContent.Child = new TextBlock
                     {
                         Text = "표시할 화면이 없습니다.",
-                        Foreground = ThemeBrushes.Get("OverlaySubtleTextBrush"),
                         HorizontalAlignment = HorizontalAlignment.Center,
                         VerticalAlignment = VerticalAlignment.Center
-                    };
+                    }.Themed(TextBlock.ForegroundProperty, "OverlaySubtleTextBrush");
                     return;
                 }
 

@@ -11,7 +11,6 @@ namespace TWChatOverlay.Views
         // ── 이 부분 클래스가 주로 쓰는 상태 ──
         private DailyWeeklyContentWindow? _dailyWeeklyContentOverlay;
         private ItemCalendarWindow? _itemCalendarWindow;
-        private AbandonRoadSummaryWindow? _AbandonRoadSummaryWindow;
         private bool _hasRestoredChatCloneWindows;
         private bool _hasRestoredMemoWindow;
         private bool _isOverlayVisible = true;
@@ -68,7 +67,6 @@ namespace TWChatOverlay.Views
                 SyncChatCloneWindowsVisibility();
             }
 
-            ApplyAbandonRoadSummaryWindowVisibility();
             // 열림 · 닫힘을 바로 저장한다 — 강제 종료 · 업데이트로 꺼져도 다음 실행이 같은 상태로 뜨게 (2026-12-13)
             _settings.ChatWindowOpen = _isOverlayVisible;
             try { ConfigService.Save(_settings); } catch (Exception ex) { AppLogger.Warn("Failed to save chat window open state.", ex); }
@@ -193,79 +191,13 @@ namespace TWChatOverlay.Views
             ShowItemCalendarWindow();
         }
 
-        /// <param name="userRequested">
-        /// 사용자가 직접 띄운 경우(일일/주간 창의 "어밴던로드 통계" 바로가기).
-        /// 자동 표시 토글은 로그가 들어올 때 창을 띄울지를 정하는 설정이라, 직접 누른 경우에는 보지 않는다.
-        /// </param>
-        public void ShowAbandonRoadSummaryWindow(bool previewMode = false, bool restartLifetime = true, bool activateWindow = true, bool forcePreview = false, bool userRequested = false)
-        {
-            if (AppServices.Get<TrayAllWindowsService>().IsTrayed && !forcePreview)
-                return; // 트레이 최소화 중에는 알림 창을 띄우지 않는다
-
-            if (!_settings.ShowAbandonRoadSummaryWindow && !forcePreview && !userRequested)
-            {
-                if (_AbandonRoadSummaryWindow != null)
-                {
-                    try { _AbandonRoadSummaryWindow.Close(); } catch { }
-                }
-                return;
-            }
-
-            if (!CanShowAbandonRoadSummaryWindow(previewMode))
-            {
-                if (_AbandonRoadSummaryWindow != null)
-                    try { _AbandonRoadSummaryWindow.Close(); } catch { } // 사용하지 않을 땐 닫아 메모리 회수
-                return;
-            }
-
-            if (_AbandonRoadSummaryWindow == null || !_AbandonRoadSummaryWindow.IsLoaded)
-            {
-                _AbandonRoadSummaryWindow = new AbandonRoadSummaryWindow();
-                _AbandonRoadSummaryWindow.Closed += (_, _) =>
-                {
-                    // 위치는 창이 닫히며 스스로 저장한다 (OverlayWindowBase.PersistBoundsOnClose)
-                    _AbandonRoadSummaryWindow = null;
-                };
-                AppLogger.Info("Created AbandonRoad summary window instance.");
-            }
-
-            bool wasVisible = _AbandonRoadSummaryWindow.IsVisible;
-            if (!wasVisible)
-            {
-                _AbandonRoadSummaryWindow.Owner = this;
-                _AbandonRoadSummaryWindow.WindowStartupLocation = WindowStartupLocation.Manual;
-                _AbandonRoadSummaryWindow.ApplyStoredBounds(_settings);
-                _AbandonRoadSummaryWindow.ShowActivated = activateWindow;
-                _AbandonRoadSummaryWindow.Show();
-            }
-
-            _AbandonRoadSummaryWindow.SetPreviewMode(previewMode);
-            if (!previewMode && restartLifetime)
-            {
-                _AbandonRoadSummaryWindow.StartAutoClose(_settings.AbandonRoadCountAlertDurationSeconds);
-            }
-
-            bool shouldTopmost = IsSettingsPositionMode || Topmost;
-            _AbandonRoadSummaryWindow.Topmost = shouldTopmost;
-            if (activateWindow)
-            {
-                if (shouldTopmost)
-                    TopmostWindowHelper.BringToTopmost(_AbandonRoadSummaryWindow);
-            }
-            // Avoid reloading from disk on every realtime popup refresh.
-            // Realtime pipeline already pushes in-memory weekly deltas to this window.
-            if (!wasVisible)
-                _ = _AbandonRoadSummaryWindow.LoadCurrentWeekAsync();
-        }
-
         private void MainWindow_StateChanged(object? sender, EventArgs e)
         {
             if (WindowState == WindowState.Minimized)
             {
                 if (_itemCalendarWindow?.IsVisible == true)
                     _itemCalendarWindow.Hide();
-                if (_AbandonRoadSummaryWindow != null)
-                    try { _AbandonRoadSummaryWindow.Close(); } catch { } // 사용하지 않을 땐 닫아 메모리 회수
+                WeeklyStatsWindow.CloseUnlessOpenedByUser();
                 if (_expTrackerWindow?.IsVisible == true)
                     _expTrackerWindow.Hide();
                 return;
@@ -281,7 +213,6 @@ namespace TWChatOverlay.Views
                 _itemCalendarWindow.Show();
 
             RefreshExpTrackerWindow();
-            ApplyAbandonRoadSummaryWindowVisibility();
         }
 
         #endregion

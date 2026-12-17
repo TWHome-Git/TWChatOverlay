@@ -70,6 +70,7 @@ namespace TWChatOverlay.Views
                 IsSnapToTickEnabled = true,
                 VerticalAlignment = VerticalAlignment.Center,
             };
+            _slider.SetResourceReference(StyleProperty, "MintSliderStyle");
             _slider.ValueChanged += Slider_ValueChanged;
 
             var glyph = new TextBlock

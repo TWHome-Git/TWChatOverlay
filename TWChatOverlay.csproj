@@ -25,7 +25,7 @@
     <Page Remove="Views\Overlays\DebugLogTestWindow.xaml" />
     <Compile Remove="Views\Overlays\DebugLogTestWindow.xaml.cs" />
     <!-- 도움말 예시 이미지 생성기(render-help-shots 인수)는 개발용. App.xaml.cs의 호출도 #if DEBUG 안에 있어야 한다 -->
-    <Compile Remove="Services\Diagnostics\HelpShotRenderer.cs" />
+    <Compile Remove="Services\Diagnostics\HelpShotRenderer*.cs" />
   </ItemGroup>
 
   <!-- Default None 항목에서 제외 (Resource로 재등록) -->

@@ -76,7 +76,7 @@ namespace TWChatOverlay.Views
                 ExperienceWeeklyRefreshService.MarkCurrentWeekRefreshed(_settings, DateTime.Now);
                 AppLogger.Info($"Applied manual total exp from alert-window edit. Eok={dialog.ResultEokValue:0.##}, TotalExp={totalExp:N0}");
 
-                SetMessage($"누적 경험치 {dialog.ResultEokValue:0.##}억");
+                SetMessage($"{dialog.ResultEokValue:0.##}억");
             }
             catch (Exception ex)
             {
@@ -84,7 +84,7 @@ namespace TWChatOverlay.Views
             }
         }
 
-        /// <summary>누적 알림 ON/OFF + 누적 경험치(억) 입력 다이얼로그 — 좌표/도움말 창과 같은 다크·민트 스타일.</summary>
+        /// <summary>누적 알림 ON/OFF + 누적 경험치(억) 입력 대화 창. Enter = 적용, Esc = 취소.</summary>
         private sealed class ExpEditDialog : Window
         {
             public long ResultTotalExp { get; private set; }
@@ -96,134 +96,31 @@ namespace TWChatOverlay.Views
 
             public ExpEditDialog(decimal currentEok, bool alertEnabled)
             {
-                WindowStyle = WindowStyle.None;
-                AllowsTransparency = true;
-                Background = System.Windows.Media.Brushes.Transparent;
-                ShowInTaskbar = false;
-                Topmost = true;
-                ResizeMode = ResizeMode.NoResize;
-                SizeToContent = SizeToContent.WidthAndHeight;
                 WindowFontService.Apply(this);
 
-                var mint = System.Windows.Media.Color.FromRgb(0x0C, 0xD2, 0x9D);
-
-                var title = new System.Windows.Controls.TextBlock
-                {
-                    Text = "경험치 누적 알림 설정",
-                    FontSize = 13,
-                    FontWeight = FontWeights.Bold,
-                    Foreground = new System.Windows.Media.SolidColorBrush(mint),
-                    Margin = new Thickness(0, 0, 0, 8),
-                };
-
-                // 누적 알림 ON/OFF (설정 > 경험치 추적 > 경험치 누적 알림과 같은 값)
-                _alertToggle = new System.Windows.Controls.CheckBox
-                {
-                    IsChecked = alertEnabled,
-                    VerticalAlignment = VerticalAlignment.Center,
-                };
+                // 설정 > 경험치 추적 > 경험치 누적 알림과 같은 값
+                _alertToggle = new System.Windows.Controls.CheckBox { IsChecked = alertEnabled, VerticalAlignment = VerticalAlignment.Center };
                 _alertToggle.SetResourceReference(StyleProperty, "ToggleSwitchCheckBoxStyle");
 
-                var toggleRow = new System.Windows.Controls.DockPanel { Margin = new Thickness(0, 0, 0, 8) };
-                System.Windows.Controls.DockPanel.SetDock(_alertToggle, System.Windows.Controls.Dock.Right);
-                toggleRow.Children.Add(_alertToggle);
-                toggleRow.Children.Add(new System.Windows.Controls.TextBlock
-                {
-                    Text = "누적 알림",
-                    FontSize = 13,
-                    Foreground = System.Windows.Media.Brushes.White,
-                    VerticalAlignment = VerticalAlignment.Center,
-                });
-
-                _input = new System.Windows.Controls.TextBox
-                {
-                    Width = 72,
-                    Height = 26,
-                    FontSize = 13,
-                    Text = currentEok.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture),
-                    VerticalContentAlignment = VerticalAlignment.Center,
-                    TextAlignment = TextAlignment.Right,
-                    Padding = new Thickness(4, 0, 4, 0),
-                    Background = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(0x1A, 0x22, 0x1E)),
-                    Foreground = System.Windows.Media.Brushes.White,
-                    BorderBrush = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(0x2A, 0x33, 0x2E)),
-                    CaretBrush = System.Windows.Media.Brushes.White,
-                };
+                _input = DialogFrame.MakeInput(currentEok.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture));
+                _input.Width = 96;
+                _input.TextAlignment = TextAlignment.Right;
                 // 숫자와 소수점 하나만 허용 (예: 151.5)
                 _input.PreviewTextInput += (_, args) =>
                     args.Handled = !(long.TryParse(args.Text, out long _)
                                      || (args.Text == "." && !_input.Text.Contains('.')));
 
-                var unit = new System.Windows.Controls.TextBlock
-                {
-                    Text = "억",
-                    FontSize = 13,
-                    Foreground = System.Windows.Media.Brushes.White,
-                    VerticalAlignment = VerticalAlignment.Center,
-                    Margin = new Thickness(6, 0, 0, 0),
-                };
+                var valuePanel = new System.Windows.Controls.StackPanel { Orientation = System.Windows.Controls.Orientation.Horizontal };
+                valuePanel.Children.Add(_input);
+                valuePanel.Children.Add(MakeLabel("억", new Thickness(6, 0, 0, 0)));
 
-                var inputLabel = new System.Windows.Controls.TextBlock
-                {
-                    Text = "누적 경험치",
-                    FontSize = 13,
-                    Foreground = System.Windows.Media.Brushes.White,
-                    VerticalAlignment = VerticalAlignment.Center,
-                    Margin = new Thickness(0, 0, 10, 0),
-                };
+                var body = new System.Windows.Controls.StackPanel { Margin = new Thickness(0, 12, 0, 0) };
+                body.Children.Add(MakeRow("누적 알림", _alertToggle, 0));
+                body.Children.Add(MakeRow("누적 경험치", valuePanel, 8));
 
-                var inputRow = new System.Windows.Controls.StackPanel { Orientation = System.Windows.Controls.Orientation.Horizontal };
-                inputRow.Children.Add(inputLabel);
-                inputRow.Children.Add(_input);
-                inputRow.Children.Add(unit);
-
-                System.Windows.Controls.Button MakeButton(string text, bool isApply)
-                {
-                    var button = new System.Windows.Controls.Button
-                    {
-                        Content = text,
-                        Width = 56,
-                        Height = 28,
-                        Padding = new Thickness(0),
-                        Margin = new Thickness(isApply ? 0 : 6, 0, 0, 0),
-                        FontSize = 12,
-                        VerticalContentAlignment = VerticalAlignment.Center,
-                        HorizontalContentAlignment = HorizontalAlignment.Center,
-                        Cursor = System.Windows.Input.Cursors.Hand,
-                    };
-                    button.SetResourceReference(StyleProperty, "SecondaryButtonStyle");
-                    return button;
-                }
-
-                var applyButton = MakeButton("적용", isApply: true);
-                applyButton.Click += (_, _) => TryAccept();
-                var cancelButton = MakeButton("취소", isApply: false);
-                cancelButton.Click += (_, _) => { DialogResult = false; Close(); };
-
-                var buttonRow = new System.Windows.Controls.StackPanel
-                {
-                    Orientation = System.Windows.Controls.Orientation.Horizontal,
-                    HorizontalAlignment = HorizontalAlignment.Right,
-                    Margin = new Thickness(0, 10, 0, 0),
-                };
-                buttonRow.Children.Add(applyButton);
-                buttonRow.Children.Add(cancelButton);
-
-                var root = new System.Windows.Controls.StackPanel();
-                root.Children.Add(title);
-                root.Children.Add(toggleRow);
-                root.Children.Add(inputRow);
-                root.Children.Add(buttonRow);
-
-                Content = new System.Windows.Controls.Border
-                {
-                    Padding = new Thickness(14, 10, 14, 12),
-                    CornerRadius = new CornerRadius(6),
-                    Background = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromArgb(0xF6, 0x10, 0x16, 0x14)),
-                    BorderBrush = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(0x2A, 0x33, 0x2E)),
-                    BorderThickness = new Thickness(1),
-                    Child = root,
-                };
+                DialogFrame.Apply(this, DialogFrame.MakeTitle("경험치 누적 알림 설정"), body, 300,
+                    DialogFrame.MakeButton("취소", DialogButtonKind.Cancel, () => { DialogResult = false; Close(); }),
+                    DialogFrame.MakeButton("적용", DialogButtonKind.Primary, TryAccept));
 
                 Loaded += (_, _) => { _input.Focus(); _input.SelectAll(); };
                 PreviewKeyDown += (_, args) =>
@@ -231,6 +128,22 @@ namespace TWChatOverlay.Views
                     if (args.Key == Key.Enter) { TryAccept(); args.Handled = true; }
                     else if (args.Key == Key.Escape) { DialogResult = false; Close(); args.Handled = true; }
                 };
+            }
+
+            private static System.Windows.Controls.TextBlock MakeLabel(string text, Thickness margin)
+            {
+                var label = new System.Windows.Controls.TextBlock { Text = text, FontSize = 13, VerticalAlignment = VerticalAlignment.Center, Margin = margin };
+                label.SetResourceReference(System.Windows.Controls.TextBlock.ForegroundProperty, "OverlayLabelTextBrush");
+                return label;
+            }
+
+            private static UIElement MakeRow(string label, UIElement control, double topMargin)
+            {
+                var row = new System.Windows.Controls.DockPanel { MinHeight = 28, Margin = new Thickness(0, topMargin, 0, 0), LastChildFill = false };
+                row.Children.Add(MakeLabel(label, default));
+                System.Windows.Controls.DockPanel.SetDock(control, System.Windows.Controls.Dock.Right);
+                row.Children.Add(control);
+                return row;
             }
 
             private void TryAccept()

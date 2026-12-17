@@ -2,16 +2,17 @@
         xmlns:ov="clr-namespace:TWChatOverlay.Views"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:services="clr-namespace:TWChatOverlay.Services"
         xmlns:views="clr-namespace:TWChatOverlay.Views"
         xmlns:converters="clr-namespace:TWChatOverlay.Converters"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         mc:Ignorable="d"
         Title="아이템 획득 내역"
-        Width="1430"
-        Height="880"
-        MinWidth="1320"
-        MinHeight="820"
+        Width="1240"
+        Height="780"
+        MinWidth="1080"
+        MinHeight="660"
         WindowStyle="None"
         AllowsTransparency="True"
         Background="Transparent"
@@ -21,12 +22,47 @@
         Loaded="Window_Loaded">
     <ov:OverlayWindowBase.Resources>
         <converters:AddValueConverter x:Key="AddValueConverter"/>
-        <Style x:Key="CalendarTitleButtonStyle" TargetType="Button" BasedOn="{StaticResource SecondaryButtonStyle}">
-            <Setter Property="Height" Value="28"/>
-            <Setter Property="Padding" Value="8,4"/>
+        <Style x:Key="CalendarWeekdayStyle" TargetType="TextBlock">
+            <Setter Property="Margin" Value="13,0,0,0"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
             <Setter Property="FontSize" Value="12"/>
-            <Setter Property="MinWidth" Value="34"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Foreground" Value="{DynamicResource OverlayMutedTextBrush}"/>
         </Style>
+
+        <!-- 오른쪽 합계: 민트 시드 타일 하나 + 나머지를 담은 판 하나. 판 안은 가는 선으로 나눈다 -->
+        <Style x:Key="SummaryDividerStyle" TargetType="Border">
+            <Setter Property="Height" Value="1"/>
+            <Setter Property="Margin" Value="0,12,0,11"/>
+            <Setter Property="Background" Value="{DynamicResource SeparatorBrush}"/>
+        </Style>
+        <Style x:Key="SummaryTitleStyle" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource OverlayMutedTextBrush}"/>
+            <Setter Property="FontSize" Value="{Binding DataContext.ItemCalendarFontSize, RelativeSource={RelativeSource AncestorType=Window}}"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+        </Style>
+        <Style x:Key="SummaryLabelStyle" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource OverlayInfoTextBrush}"/>
+            <Setter Property="FontSize" Value="{Binding DataContext.ItemCalendarFontSize, RelativeSource={RelativeSource AncestorType=Window}}"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+        </Style>
+        <Style x:Key="SummaryValueStyle" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
+            <Setter Property="FontSize" Value="{Binding DataContext.ItemCalendarFontSize, RelativeSource={RelativeSource AncestorType=Window}}"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="Margin" Value="8,0,0,0"/>
+        </Style>
+        <Style x:Key="SummaryIconStyle" TargetType="Image">
+            <Setter Property="Width" Value="16"/>
+            <Setter Property="Height" Value="16"/>
+            <Setter Property="Margin" Value="0,0,6,0"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+        </Style>
+
         <!-- 도움말 [?] 버튼 (설정 화면과 동일한 모양) -->
         <Style x:Key="HelpButtonStyle" TargetType="Button">
             <Setter Property="Width" Value="16"/>
@@ -64,32 +100,44 @@
             </Setter>
         </Style>
 
-        <!-- 날짜 칸의 아이템 — 텍스트 모드: 이름과 개수를 한 줄에 -->
+        <!-- 날짜 칸의 아이템 — 텍스트 모드: 그림과 이름 · 개수를 한 줄에. 등급은 글자 색으로 -->
         <DataTemplate x:Key="CalendarEntryTextTemplate">
-            <Border Background="{DynamicResource OverlayCardBackgroundBrush}"
-                    BorderBrush="{Binding BorderBrush}"
-                    BorderThickness="1"
-                    CornerRadius="5"
-                    Padding="4,3"
-                    Margin="0,0,4,4"
-                    ToolTip="{Binding DisplayText}">
-                <TextBlock Text="{Binding DisplayText}"
-                           Foreground="{DynamicResource TextBrush}"
+            <DockPanel Margin="0,0,0,2" ToolTip="{Binding DisplayText}">
+                <Image x:Name="Icon" DockPanel.Dock="Left" Source="{Binding IconUri}" Width="14" Height="14" Margin="0,0,4,0"
+                       VerticalAlignment="Center" RenderOptions.BitmapScalingMode="HighQuality"/>
+                <TextBlock x:Name="CountLabel"
+                           DockPanel.Dock="Right"
+                           Text="{Binding Count, StringFormat=x{0:N0}}"
+                           Foreground="{DynamicResource OverlayMutedTextBrush}"
+                           FontSize="12"
+                           Margin="4,0,0,0"
+                           VerticalAlignment="Center"/>
+                <TextBlock x:Name="Label"
+                           Text="{Binding DisplayName}"
+                           services:ReadableText.Brush="{Binding BorderBrush}"
                            FontSize="12"
                            FontWeight="SemiBold"
-                           TextWrapping="NoWrap"
                            TextTrimming="CharacterEllipsis"
                            VerticalAlignment="Center"/>
-            </Border>
+            </DockPanel>
+            <DataTemplate.Triggers>
+                <DataTrigger Binding="{Binding HasIcon}" Value="False">
+                    <Setter TargetName="Icon" Property="Visibility" Value="Collapsed"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Grade}" Value="Normal">
+                    <Setter TargetName="Label" Property="services:ReadableText.Brush" Value="{DynamicResource TextBrush}"/>
+                </DataTrigger>
+            </DataTemplate.Triggers>
         </DataTemplate>
 
-        <!-- 날짜 칸의 아이템 — 그림 모드: 아이콘만 네모 칸으로. 개수는 2개 이상일 때만 오른쪽 아래에 겹친다.
+        <!-- 날짜 칸의 아이템 — 그림 모드: 아이콘만 네모 칸으로. 등급이 있는 것만 테두리를 두른다. 개수는 2개 이상일 때만 오른쪽 아래에 겹친다.
              칸 크기는 CalendarIconPanel이 정한다 (칸이 작으면 개수 글자도 줄인다). 이미지가 없는 아이템은 이름 첫 글자. -->
         <DataTemplate x:Key="CalendarEntryIconTemplate">
-            <Border Background="{DynamicResource OverlayCardBackgroundBrush}"
+            <Border x:Name="Slot"
+                    Background="{DynamicResource OverlayTileEvenPillBrush}"
                     BorderBrush="{Binding BorderBrush}"
                     BorderThickness="1"
-                    CornerRadius="4"
+                    CornerRadius="6"
                     SnapsToDevicePixels="True"
                     ToolTip="{Binding DisplayText}">
                 <Grid>
@@ -127,7 +175,7 @@
                             Margin="0,0,-1,-1"
                             Padding="2,0"
                             CornerRadius="3"
-                            Background="#E60D1210"
+                            Background="{DynamicResource InputFieldBackgroundBrush}"
                             Visibility="{Binding ShowStackCount, Converter={StaticResource BooleanToVisibilityConverter}}">
                         <TextBlock x:Name="StackCount"
                                    Text="{Binding StackCountText}"
@@ -141,147 +189,119 @@
                 <DataTrigger Binding="{Binding Path=(views:CalendarIconPanel.IsCompact), RelativeSource={RelativeSource AncestorType=ContentPresenter}}" Value="True">
                     <Setter TargetName="StackCount" Property="FontSize" Value="8.5"/>
                 </DataTrigger>
+                <DataTrigger Binding="{Binding Grade}" Value="Normal">
+                    <Setter TargetName="Slot" Property="BorderBrush" Value="Transparent"/>
+                </DataTrigger>
             </DataTemplate.Triggers>
         </DataTemplate>
     </ov:OverlayWindowBase.Resources>
 
     <Border Background="{DynamicResource OverlayWindowBackgroundBrush}"
-            BorderBrush="{DynamicResource OverlayWindowBorderBrush}"
-            BorderThickness="1"
-            CornerRadius="12"
-            Padding="14">
+            CornerRadius="14"
+            Padding="11,10,11,11">
         <Grid>
             <Grid.RowDefinitions>
-                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="58"/>
                 <RowDefinition Height="*"/>
             </Grid.RowDefinitions>
 
-            <Border Background="{DynamicResource OverlaySurfaceAltBackgroundBrush}"
-                    CornerRadius="10"
-                    Padding="10"
-                    MouseLeftButtonDown="TitleBar_MouseLeftButtonDown">
-                <Grid>
-                    <StackPanel HorizontalAlignment="Left"
-                                Orientation="Horizontal"
-                                VerticalAlignment="Center">
-                        <Button Content="◀"
-                                Width="34"
-                                Margin="0,0,6,0"
-                                Style="{StaticResource CalendarTitleButtonStyle}"
-                                Click="PreviousMonth_Click"/>
-                        <Button Content="이번 달"
-                                Width="76"
-                                Margin="0,0,6,0"
-                                Style="{StaticResource CalendarTitleButtonStyle}"
-                                Click="ThisMonth_Click"/>
-                        <Button Content="▶"
-                                Width="34"
-                                Style="{StaticResource CalendarTitleButtonStyle}"
-                                Click="NextMonth_Click"/>
-                    </StackPanel>
+            <!-- 머리: 창 이름 · 상태 위에 작게, 보고 있는 달을 크게. 보기 설정은 단추 하나에 접어 둔다 -->
+            <Border Background="Transparent" MouseLeftButtonDown="TitleBar_MouseLeftButtonDown">
+                <DockPanel Margin="9,0,0,0">
+                    <Button DockPanel.Dock="Right" VerticalAlignment="Center" Style="{StaticResource WindowCloseButtonStyle}" Click="Close_Click"/>
+                    <Button DockPanel.Dock="Right" Content="&#xE72C;" ToolTip="갱신" FontFamily="Segoe MDL2 Assets" FontSize="12" Padding="9,8" Margin="4,0,6,0"
+                            Style="{StaticResource TilePlainButtonStyle}" Click="Refresh_Click"/>
+                    <ToggleButton x:Name="ViewButton" DockPanel.Dock="Right" Content="보기" ToolTip="표시 방식 · 투명도 · 글자 크기" Style="{StaticResource TileDropButtonStyle}"/>
 
-                    <StackPanel HorizontalAlignment="Right"
-                                Orientation="Horizontal"
-                                VerticalAlignment="Center">
-                        <TextBlock Text="{Binding StatusText}"
-                                   Foreground="{DynamicResource OverlaySubtleTextBrush}"
-                                   FontSize="12"
-                                   Margin="0,0,10,0"
-                                   Width="180"
-                                   TextAlignment="Right"
-                                   TextTrimming="CharacterEllipsis"
-                                   VerticalAlignment="Center"/>
-                        <!-- 날짜 칸 표시 방식: ON=아이템 이미지, OFF=텍스트 -->
-                        <CheckBox Content="아이템 이미지"
-                                  FontSize="11"
-                                  Foreground="{DynamicResource OverlayInfoTextBrush}"
-                                  IsChecked="{Binding UseIconDisplay, Mode=TwoWay}"
-                                  Style="{StaticResource ToggleSwitchCheckBoxStyle}"
-                                  ToolTip="켜면 아이템을 그림으로, 끄면 텍스트로 표시"
-                                  Margin="0,0,10,0"/>
-                        <views:OverlayOpacityChip GroupKey="Calendar" SliderWidth="52" ShowValueText="False" Margin="0,0,8,0"/>
-                        <!-- 본문 폰트 크기 (일일/주간 컨텐츠 창과 동일한 방식) -->
-                        <Slider Width="70"
-                                Minimum="10"
-                                Maximum="28"
-                                TickFrequency="1"
-                                IsSnapToTickEnabled="True"
-                                VerticalAlignment="Center"
-                                Margin="0,0,5,0"
-                                ToolTip="폰트 크기"
-                                Value="{Binding ItemCalendarFontSize, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
-                        <TextBlock Text="{Binding ItemCalendarFontSizeDisplay}"
-                                   Foreground="{DynamicResource OverlayInfoTextBrush}"
-                                   FontSize="11"
-                                   FontWeight="SemiBold"
-                                   VerticalAlignment="Center"
-                                   Margin="0,0,8,0"/>
-                        <!-- 닫기 버튼과 동일한 크기/폰트 -->
-                        <Button Content="갱신"
-                                Margin="0,0,6,0"
-                                Height="22"
-                                MinWidth="40"
-                                Padding="8,0"
-                                FontSize="11"
-                                Style="{DynamicResource SecondaryButtonStyle}"
-                                Click="Refresh_Click"/>
-                        <Button Content="닫기"
-                                Height="22"
-                                MinWidth="40"
-                                Padding="8,0"
-                                FontSize="11"
-                                Cursor="Hand"
-                                Style="{DynamicResource SecondaryButtonStyle}"
-                                Click="Close_Click"/>
-                    </StackPanel>
-
-                    <StackPanel HorizontalAlignment="Center"
-                                VerticalAlignment="Center">
-                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
-                            <TextBlock Text="아이템 획득 내역"
-                                       Foreground="{DynamicResource OverlayTitleAccentTextBrush}"
-                                       FontSize="18"
-                                       FontWeight="Bold"/>
-                            <Button Style="{StaticResource HelpButtonStyle}"
-                                    Tag="calendar.aggregation"
-                                    Click="Help_Click"/>
+                    <StackPanel VerticalAlignment="Center">
+                        <DockPanel>
+                            <TextBlock DockPanel.Dock="Left" Text="아이템 획득 내역" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource OverlayMutedTextBrush}"/>
+                            <Button DockPanel.Dock="Left" Style="{StaticResource HelpButtonStyle}" Tag="calendar.aggregation" Click="Help_Click"/>
+                            <TextBlock Text="{Binding StatusText}"
+                                       ToolTip="{Binding StatusText}"
+                                       Foreground="{DynamicResource OverlayHintTextBrush}"
+                                       FontSize="12"
+                                       Margin="12,0,12,0"
+                                       TextTrimming="CharacterEllipsis"
+                                       VerticalAlignment="Center"/>
+                        </DockPanel>
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="{Binding MonthText}"
+                                       Foreground="{DynamicResource TextBrush}"
+                                       FontSize="24"
+                                       FontWeight="Bold"
+                                       VerticalAlignment="Center"
+                                       Margin="0,0,10,0"/>
+                            <Button Content="&#xE76B;" Click="PreviousMonth_Click" ToolTip="이전 달" FontFamily="Segoe MDL2 Assets" FontSize="11" Padding="8,7"
+                                    Style="{StaticResource TilePlainButtonStyle}"/>
+                            <Button Content="&#xE76C;" Click="NextMonth_Click" ToolTip="다음 달" FontFamily="Segoe MDL2 Assets" FontSize="11" Padding="8,7"
+                                    Style="{StaticResource TilePlainButtonStyle}"/>
+                            <Button Content="이번 달" Style="{StaticResource TilePlainButtonStyle}" FontSize="12" Click="ThisMonth_Click"/>
                         </StackPanel>
-                        <TextBlock Text="{Binding MonthText}"
-                                   Foreground="{DynamicResource OverlayHintTextBrush}"
-                                   FontSize="12"
-                                   HorizontalAlignment="Center"
-                                   Margin="0,2,0,0"/>
                     </StackPanel>
-                </Grid>
+                </DockPanel>
             </Border>
+            <!-- 펼침 상자는 제목줄 밖에 둔다 — 안에 두면 상자의 빈 곳을 눌러도 창이 끌린다 -->
+            <Popup x:Name="ViewPopup" PlacementTarget="{Binding ElementName=ViewButton}" Placement="Bottom" VerticalOffset="6"
+                   AllowsTransparency="True" StaysOpen="False" IsOpen="{Binding IsChecked, ElementName=ViewButton, Mode=TwoWay}">
+                <Border Style="{StaticResource TileDropPanelStyle}">
+                    <StackPanel Width="220">
+                        <!-- 날짜 칸 표시 방식: ON=아이템 이미지, OFF=텍스트 -->
+                        <DockPanel Height="28">
+                            <CheckBox DockPanel.Dock="Right" VerticalAlignment="Center"
+                                      IsChecked="{Binding UseIconDisplay, Mode=TwoWay}"
+                                      Style="{StaticResource ToggleSwitchCheckBoxStyle}"
+                                      ToolTip="켜면 아이템을 그림으로, 끄면 텍스트로 표시"/>
+                            <TextBlock Text="아이템 이미지" Style="{StaticResource TileDropLabelStyle}"/>
+                        </DockPanel>
+                        <DockPanel Height="28">
+                            <views:OverlayOpacityChip DockPanel.Dock="Right" GroupKey="Calendar" SliderWidth="84" ShowValueText="False" Margin="0,0,35,0"/>
+                            <TextBlock Text="창 투명도" Style="{StaticResource TileDropLabelStyle}"/>
+                        </DockPanel>
+                        <DockPanel Height="28">
+                            <TextBlock DockPanel.Dock="Right" Text="{Binding ItemCalendarFontSizeDisplay}" Style="{StaticResource TileDropLabelStyle}"
+                                       Foreground="{DynamicResource OverlayAccentTextBrush}" FontWeight="SemiBold" Width="30" TextAlignment="Right" Margin="5,0,0,0"/>
+                            <Slider DockPanel.Dock="Right" Width="84"
+                                    Style="{StaticResource MintSliderStyle}"
+                                    Minimum="10"
+                                    Maximum="28"
+                                    TickFrequency="1"
+                                    IsSnapToTickEnabled="True"
+                                    VerticalAlignment="Center"
+                                    ToolTip="오른쪽 합계의 글자 크기"
+                                    Value="{Binding ItemCalendarFontSize, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
+                            <TextBlock Text="합계 글자" Style="{StaticResource TileDropLabelStyle}"/>
+                        </DockPanel>
+                    </StackPanel>
+                </Border>
+            </Popup>
 
-            <Grid Grid.Row="1" Margin="0,10,0,0">
+
+            <Grid Grid.Row="1">
                 <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="3.5*"/>
-                    <ColumnDefinition Width="1*"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="264"/>
                 </Grid.ColumnDefinitions>
 
-                <Border Grid.Column="0"
-                        Background="{DynamicResource OverlayShellBackgroundBrush}"
-                        CornerRadius="10"
-                        Padding="10"
-                        Margin="0,0,10,0">
+                <Grid Grid.Column="0">
                     <Grid>
                         <Grid.RowDefinitions>
-                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="24"/>
                             <RowDefinition Height="*"/>
                         </Grid.RowDefinitions>
 
                         <!-- 요일 헤더 (월요일 시작) -->
-                        <UniformGrid Columns="7" Margin="4,0,4,2">
-                            <TextBlock Text="월" HorizontalAlignment="Center" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource OverlayInfoTextBrush}"/>
-                            <TextBlock Text="화" HorizontalAlignment="Center" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource OverlayInfoTextBrush}"/>
-                            <TextBlock Text="수" HorizontalAlignment="Center" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource OverlayInfoTextBrush}"/>
-                            <TextBlock Text="목" HorizontalAlignment="Center" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource OverlayInfoTextBrush}"/>
-                            <TextBlock Text="금" HorizontalAlignment="Center" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource OverlayInfoTextBrush}"/>
-                            <TextBlock Text="토" HorizontalAlignment="Center" FontSize="12" FontWeight="SemiBold" Foreground="#7EC8FF"/>
-                            <TextBlock Text="일" HorizontalAlignment="Center" FontSize="12" FontWeight="SemiBold" Foreground="#FF6B6B"/>
-                        </UniformGrid>
+                        <Border>
+                            <UniformGrid Columns="7">
+                                <TextBlock Text="월" Style="{StaticResource CalendarWeekdayStyle}"/>
+                                <TextBlock Text="화" Style="{StaticResource CalendarWeekdayStyle}"/>
+                                <TextBlock Text="수" Style="{StaticResource CalendarWeekdayStyle}"/>
+                                <TextBlock Text="목" Style="{StaticResource CalendarWeekdayStyle}"/>
+                                <TextBlock Text="금" Style="{StaticResource CalendarWeekdayStyle}"/>
+                                <TextBlock Text="토" Style="{StaticResource CalendarWeekdayStyle}" Foreground="{DynamicResource SaturdayTextBrush}"/>
+                                <TextBlock Text="일" Style="{StaticResource CalendarWeekdayStyle}" Foreground="{DynamicResource SundayTextBrush}"/>
+                            </UniformGrid>
+                        </Border>
 
                         <ItemsControl Grid.Row="1" ItemsSource="{Binding Days}">
                             <ItemsControl.ItemsPanel>
@@ -291,55 +311,63 @@
                             </ItemsControl.ItemsPanel>
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
-                                    <Border Margin="4"
-                                            Padding="8,6,8,6"
-                                            CornerRadius="8"
-                                            BorderThickness="1"
-                                            BorderBrush="{DynamicResource OverlayCardBorderBrush}"
-                                            Background="{DynamicResource OverlayCardBackgroundBrush}"
-                                            Opacity="{Binding CellOpacity}">
+                                    <!-- 얻은 것이 있는 날만 타일로 칠하고, 없는 날은 날짜만 둔다 -->
+                                    <Border x:Name="Cell"
+                                            Margin="3"
+                                            Padding="7,6,8,6"
+                                            CornerRadius="10"
+                                            Opacity="{Binding CellOpacity}"
+                                            Background="{DynamicResource OverlayTileBackgroundBrush}">
                                         <Grid>
                                             <Grid.RowDefinitions>
                                                 <RowDefinition Height="Auto"/>
                                                 <RowDefinition Height="*"/>
                                             </Grid.RowDefinitions>
 
-                                            <Border Background="Transparent"
-                                                    BorderBrush="{DynamicResource OverlayCardBorderBrush}"
-                                                    BorderThickness="1"
-                                                    CornerRadius="6"
-                                                    Padding="6,2">
-                                                <TextBlock Text="{Binding DateLabel}"
-                                                           Foreground="{DynamicResource TextBrush}"
-                                                           FontSize="12"
-                                                           FontWeight="Bold"
-                                                           VerticalAlignment="Center"/>
-                                            </Border>
+                                            <DockPanel LastChildFill="False">
+                                                <!-- 오늘은 날짜를 민트 동그라미로 감싼다 -->
+                                                <Border x:Name="DateBadge" MinWidth="22" Height="22" CornerRadius="11" Background="Transparent">
+                                                    <TextBlock x:Name="DateText"
+                                                               Text="{Binding DateLabel}"
+                                                               Foreground="{DynamicResource OverlayInfoTextBrush}"
+                                                               FontSize="13"
+                                                               FontWeight="Bold"
+                                                               HorizontalAlignment="Center"
+                                                               VerticalAlignment="Center"/>
+                                                </Border>
+                                                <StackPanel DockPanel.Dock="Right"
+                                                            Orientation="Horizontal"
+                                                            VerticalAlignment="Center"
+                                                            ToolTip="{Binding ExperienceEssenceText}"
+                                                            Visibility="{Binding HasExperienceEssence, Converter={StaticResource BooleanToVisibilityConverter}}">
+                                                    <Image Source="pack://application:,,,/Data/images/Item/경험의 정수.png"
+                                                           Width="13"
+                                                           Height="13"
+                                                           Opacity="0.85"
+                                                           VerticalAlignment="Center"
+                                                           RenderOptions.BitmapScalingMode="HighQuality"/>
+                                                    <TextBlock Foreground="{DynamicResource OverlayMutedTextBrush}"
+                                                               FontSize="11"
+                                                               VerticalAlignment="Center"
+                                                               Margin="3,0,0,0"
+                                                               Text="{Binding ExperienceEssenceCount, StringFormat={}{0:N0}}"/>
+                                                </StackPanel>
+                                            </DockPanel>
 
                                             <!-- 텍스트 모드: 한 줄에 하나씩, 넘치면 휠로 넘긴다 (스크롤 막대는 숨김).
                                                  그림 모드: 넘기지 않고 칸 안에 전부 보이게 아이콘 칸 크기를 맞춘다 (CalendarIconPanel). -->
                                             <ScrollViewer Grid.Row="1"
-                                                          Margin="0,6,0,0"
                                                           HorizontalScrollBarVisibility="Disabled"
                                                           CanContentScroll="False"
                                                           VerticalAlignment="Stretch">
                                                 <ScrollViewer.Style>
                                                     <Style TargetType="ScrollViewer" BasedOn="{StaticResource {x:Type ScrollViewer}}">
                                                         <Setter Property="VerticalScrollBarVisibility" Value="Hidden"/>
-                                                        <Setter Property="Padding" Value="0,0,0,14"/>
+                                                        <Setter Property="Margin" Value="3,4,0,0"/>
                                                         <Style.Triggers>
                                                             <DataTrigger Binding="{Binding DataContext.UseIconDisplay, RelativeSource={RelativeSource AncestorType=Window}}" Value="True">
                                                                 <Setter Property="VerticalScrollBarVisibility" Value="Disabled"/>
-                                                                <Setter Property="Padding" Value="0"/>
                                                             </DataTrigger>
-                                                            <!-- 경험의 정수 표시가 있는 날은 그 줄만큼 아래를 비운다 -->
-                                                            <MultiDataTrigger>
-                                                                <MultiDataTrigger.Conditions>
-                                                                    <Condition Binding="{Binding DataContext.UseIconDisplay, RelativeSource={RelativeSource AncestorType=Window}}" Value="True"/>
-                                                                    <Condition Binding="{Binding HasExperienceEssence}" Value="True"/>
-                                                                </MultiDataTrigger.Conditions>
-                                                                <Setter Property="Padding" Value="0,0,0,20"/>
-                                                            </MultiDataTrigger>
                                                         </Style.Triggers>
                                                     </Style>
                                                 </ScrollViewer.Style>
@@ -371,31 +399,30 @@
                                                     </ItemsControl.Style>
                                                 </ItemsControl>
                                             </ScrollViewer>
-                                            <StackPanel Grid.Row="1"
-                                                        Orientation="Horizontal"
-                                                        VerticalAlignment="Bottom"
-                                                        ToolTip="{Binding ExperienceEssenceText}"
-                                                        Visibility="{Binding HasExperienceEssence, Converter={StaticResource BooleanToVisibilityConverter}}">
-                                                <Image Source="pack://application:,,,/Data/images/Item/경험의 정수.png"
-                                                       Width="16"
-                                                       Height="16"
-                                                       VerticalAlignment="Center"/>
-                                                <TextBlock Foreground="{DynamicResource OverlayExpAccentBrush}"
-                                                           FontSize="12"
-                                                           FontWeight="SemiBold"
-                                                           VerticalAlignment="Center"
-                                                           Margin="4,0,0,0"
-                                                           Text="{Binding ExperienceEssenceCount, StringFormat=x{0:N0}}"/>
-                                            </StackPanel>
                                         </Grid>
                                     </Border>
+                                    <DataTemplate.Triggers>
+                                        <DataTrigger Binding="{Binding Date.DayOfWeek}" Value="Saturday">
+                                            <Setter TargetName="DateText" Property="Foreground" Value="{DynamicResource SaturdayTextBrush}"/>
+                                        </DataTrigger>
+                                        <DataTrigger Binding="{Binding Date.DayOfWeek}" Value="Sunday">
+                                            <Setter TargetName="DateText" Property="Foreground" Value="{DynamicResource SundayTextBrush}"/>
+                                        </DataTrigger>
+                                        <DataTrigger Binding="{Binding TotalCount}" Value="0">
+                                            <Setter TargetName="Cell" Property="Background" Value="Transparent"/>
+                                        </DataTrigger>
+                                        <DataTrigger Binding="{Binding IsToday}" Value="True">
+                                            <Setter TargetName="DateBadge" Property="Background" Value="{DynamicResource AccentBrush}"/>
+                                            <Setter TargetName="DateText" Property="Foreground" Value="{DynamicResource OnAccentTextBrush}"/>
+                                        </DataTrigger>
+                                    </DataTemplate.Triggers>
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
 
                         <Border Grid.RowSpan="2"
                                 Background="{DynamicResource OverlayLoadingMaskBrush}"
-                                CornerRadius="8"
+                                CornerRadius="12"
                                 Visibility="{Binding IsLoading, Converter={StaticResource BooleanToVisibilityConverter}}">
                             <StackPanel HorizontalAlignment="Center"
                                         VerticalAlignment="Center"
@@ -415,206 +442,118 @@
                             </StackPanel>
                         </Border>
                     </Grid>
-                </Border>
+                </Grid>
 
-                <Border Grid.Column="1"
-                        Background="{DynamicResource OverlayShellBackgroundBrush}"
-                        CornerRadius="10"
-                        Padding="10">
-                    <ScrollViewer VerticalScrollBarVisibility="Hidden"
-                                  HorizontalScrollBarVisibility="Disabled"
-                                  CanContentScroll="False">
-                        <StackPanel>
-                            <Border Background="{DynamicResource OverlaySurfaceBackgroundBrush}"
-                                    BorderBrush="{DynamicResource OverlayCardBorderBrush}"
-                                    BorderThickness="1"
-                                    CornerRadius="8"
-                                    Padding="9"
-                                    Margin="0,0,0,10">
+                <Grid Grid.Column="1" Margin="8,3,3,3">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+
+                    <Border Background="{DynamicResource AccentBrush}" CornerRadius="12" Padding="14,11,14,12" Margin="0,0,0,8">
+                        <!-- 글자를 키워 두 칸에 다 안 들어가면 잘리지 않게 타일 안 전체를 줄인다 -->
+                        <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left">
+                            <Grid MinWidth="225">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
                                 <StackPanel>
-                                    <TextBlock Text="클리어 보상 시드 합계"
-                                               Foreground="{DynamicResource OverlayTitleAccentTextBrush}"
-                                               FontSize="{Binding ItemCalendarFontSize, Converter={StaticResource AddValueConverter}, ConverterParameter=1}"
-                                               FontWeight="SemiBold"
-                                               Margin="0,0,0,8"/>
-
-                                    <Border Background="{DynamicResource OverlayCardBackgroundBrush}"
-                                            BorderBrush="{DynamicResource OverlayCardBorderBrush}"
-                                            BorderThickness="1"
-                                            CornerRadius="6"
-                                            Padding="8,6">
-                                        <StackPanel>
-                                            <TextBlock Text="{Binding MonthlySeedTotalText}"
-                                                       Foreground="{DynamicResource OverlayExpAccentBrush}"
-                                                       FontSize="{Binding ItemCalendarFontSize}"
-                                                       FontWeight="SemiBold"
-                                                       TextTrimming="CharacterEllipsis"/>
-                                            <TextBlock Text="{Binding MonthlySeedDetailText}"
-                                                       Foreground="{DynamicResource OverlayInfoTextBrush}"
-                                                       FontSize="{Binding ItemCalendarFontSize}"
-                                                       Margin="0,2,0,0"
-                                                       TextTrimming="CharacterEllipsis"/>
-                                        </StackPanel>
-                                    </Border>
+                                    <TextBlock Text="클리어 보상 시드" Style="{StaticResource SummaryTitleStyle}" FontWeight="Normal" Foreground="{DynamicResource OnAccentMutedTextBrush}"/>
+                                    <TextBlock Text="{Binding MonthlySeedTotalText}"
+                                               Foreground="{DynamicResource OnAccentTextBrush}"
+                                               FontSize="{Binding ItemCalendarFontSize, Converter={StaticResource AddValueConverter}, ConverterParameter=9}"
+                                               FontWeight="Bold"
+                                               Margin="0,1,0,3"/>
+                                    <DockPanel Margin="0,3,0,0">
+                                        <TextBlock DockPanel.Dock="Right" Text="{Binding MonthlySeedGeneralText}" Style="{StaticResource SummaryValueStyle}" Foreground="{DynamicResource OnAccentTextBrush}"/>
+                                        <TextBlock Text="일반지역" Style="{StaticResource SummaryLabelStyle}" Foreground="{DynamicResource OnAccentMutedTextBrush}"/>
+                                    </DockPanel>
+                                    <DockPanel Margin="0,3,0,0">
+                                        <TextBlock DockPanel.Dock="Right" Text="{Binding MonthlySeedRubiconaText}" Style="{StaticResource SummaryValueStyle}" Foreground="{DynamicResource OnAccentTextBrush}"/>
+                                        <TextBlock Text="루비코나" Style="{StaticResource SummaryLabelStyle}" Foreground="{DynamicResource OnAccentMutedTextBrush}"/>
+                                    </DockPanel>
                                 </StackPanel>
-                            </Border>
-
-                            <Border Background="{DynamicResource OverlaySurfaceBackgroundBrush}"
-                                    BorderBrush="{DynamicResource OverlayCardBorderBrush}"
-                                    BorderThickness="1"
-                                    CornerRadius="8"
-                                    Padding="9"
-                                    Margin="0,0,0,10">
-                                <StackPanel>
-                                    <TextBlock Text="어밴던로드 누적 합계"
-                                               Foreground="{DynamicResource OverlayTitleAccentTextBrush}"
-                                               FontSize="{Binding ItemCalendarFontSize, Converter={StaticResource AddValueConverter}, ConverterParameter=1}"
-                                               FontWeight="SemiBold"
-                                               Margin="0,0,0,8"/>
-
-                                    <Border Background="{DynamicResource OverlayCardBackgroundBrush}"
-                                            BorderBrush="{DynamicResource OverlayCardBorderBrush}"
-                                            BorderThickness="1"
-                                            CornerRadius="6"
-                                            Padding="8,6"
-                                            Margin="0,0,0,8">
-                                        <TextBlock Text="{Binding MonthlyAbandonSeedText}"
-                                                   Foreground="{DynamicResource OverlayExpAccentBrush}"
-                                                   FontSize="{Binding ItemCalendarFontSize}"
-                                                   FontWeight="SemiBold"
-                                                   TextTrimming="CharacterEllipsis"/>
-                                    </Border>
-
-                                    <ItemsControl ItemsSource="{Binding MonthlyAbandonSummary}">
-                                        <ItemsControl.ItemTemplate>
-                                            <DataTemplate>
-                                                <Border Background="{DynamicResource OverlayCardBackgroundBrush}"
-                                                        BorderBrush="{DynamicResource OverlayStrongBorderBrush}"
-                                                        BorderThickness="1"
-                                                        CornerRadius="7"
-                                                        Padding="7,5"
-                                                        Margin="0,0,0,5">
-                                                    <DockPanel LastChildFill="True">
-                                                        <StackPanel Orientation="Horizontal"
-                                                                    DockPanel.Dock="Left"
-                                                                    VerticalAlignment="Center">
-                                                            <Image Source="{Binding IconUri}"
-                                                                   Width="14"
-                                                                   Height="14"
-                                                                   Margin="0,0,6,0"
-                                                                   VerticalAlignment="Center"/>
-                                                            <TextBlock Text="{Binding DisplayName}"
-                                                                       Foreground="{Binding NameForegroundHex}"
-                                                                       FontSize="{Binding DataContext.ItemCalendarFontSize, RelativeSource={RelativeSource AncestorType=Window}}"
-                                                                       FontWeight="SemiBold"
-                                                                       TextTrimming="CharacterEllipsis"/>
-                                                        </StackPanel>
-                                                        <TextBlock Text="{Binding CountText}"
-                                                                   Foreground="{Binding CountForegroundHex}"
-                                                                   FontSize="{Binding DataContext.ItemCalendarFontSize, RelativeSource={RelativeSource AncestorType=Window}}"
-                                                                   FontWeight="Bold"
-                                                                   HorizontalAlignment="Right"
-                                                                   DockPanel.Dock="Right"/>
-                                                    </DockPanel>
-                                                </Border>
-                                            </DataTemplate>
-                                        </ItemsControl.ItemTemplate>
-                                        <ItemsControl.ItemsPanel>
-                                            <ItemsPanelTemplate>
-                                                <StackPanel/>
-                                            </ItemsPanelTemplate>
-                                        </ItemsControl.ItemsPanel>
-                                    </ItemsControl>
+                                <Border Grid.Column="1" Width="1" Margin="10,2" Background="{DynamicResource OnAccentMutedTextBrush}" Opacity="0.3"/>
+                                <StackPanel Grid.Column="2">
+                                    <TextBlock Text="엘소" Style="{StaticResource SummaryTitleStyle}" FontWeight="Normal" Foreground="{DynamicResource OnAccentMutedTextBrush}"/>
+                                    <TextBlock Text="{Binding MonthlyElsoTotalText}"
+                                               Foreground="{DynamicResource OnAccentTextBrush}"
+                                               FontSize="{Binding ItemCalendarFontSize, Converter={StaticResource AddValueConverter}, ConverterParameter=9}"
+                                               FontWeight="Bold"
+                                               Margin="0,1,0,3"/>
+                                    <DockPanel Margin="0,3,0,0" Background="Transparent" ToolTip="포인트로 바로 들어온 ELSO입니다. 스크롤을 사용해서 들어온 포인트는 세지 않습니다.">
+                                        <TextBlock DockPanel.Dock="Right" Text="{Binding MonthlyElsoDirectText}" Style="{StaticResource SummaryValueStyle}" Foreground="{DynamicResource OnAccentTextBrush}"/>
+                                        <TextBlock Text="획득" Style="{StaticResource SummaryLabelStyle}" Foreground="{DynamicResource OnAccentMutedTextBrush}"/>
+                                    </DockPanel>
+                                    <DockPanel Margin="0,3,0,0" Background="Transparent" ToolTip="{Binding MonthlyElsoScrollTip}">
+                                        <TextBlock DockPanel.Dock="Right" Text="{Binding MonthlyElsoScrollText}" Style="{StaticResource SummaryValueStyle}" Foreground="{DynamicResource OnAccentTextBrush}"/>
+                                        <TextBlock Text="스크롤" Style="{StaticResource SummaryLabelStyle}" Foreground="{DynamicResource OnAccentMutedTextBrush}"/>
+                                    </DockPanel>
                                 </StackPanel>
-                            </Border>
+                            </Grid>
+                        </Viewbox>
+                    </Border>
 
-                            <Border Background="{DynamicResource OverlaySurfaceBackgroundBrush}"
-                                    BorderBrush="{DynamicResource OverlayCardBorderBrush}"
-                                    BorderThickness="1"
-                                    CornerRadius="8"
-                                    Padding="9">
-                                <StackPanel>
-                                    <TextBlock Text="아이템 득템 누적 합계"
-                                               Foreground="{DynamicResource OverlayTitleAccentTextBrush}"
-                                               FontSize="{Binding ItemCalendarFontSize, Converter={StaticResource AddValueConverter}, ConverterParameter=1}"
-                                               FontWeight="SemiBold"
-                                               Margin="0,0,0,8"/>
+                    <Border Grid.Row="1" VerticalAlignment="Top" CornerRadius="12" Padding="2,12,0,12" Background="{DynamicResource OverlayTileBackgroundBrush}">
+                        <ScrollViewer HorizontalScrollBarVisibility="Disabled" CanContentScroll="False">
+                            <ScrollViewer.Style>
+                                <Style TargetType="ScrollViewer" BasedOn="{StaticResource OverlayPanelScrollStyle}">
+                                    <Setter Property="Padding" Value="12,0,14,0"/>
+                                    <Style.Triggers>
+                                        <Trigger Property="ComputedVerticalScrollBarVisibility" Value="Visible">
+                                            <Setter Property="Padding" Value="12,0,6,0"/>
+                                        </Trigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </ScrollViewer.Style>
+                            <StackPanel>
+                                <TextBlock Text="아이템 합계" Style="{StaticResource SummaryTitleStyle}" Margin="0,0,0,2"/>
+                                <ItemsControl ItemsSource="{Binding MonthlySummary}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <!-- 등급은 이름 앞의 점 색으로 알린다 -->
+                                            <DockPanel Margin="0,4,0,0" ToolTip="{Binding DisplayName}">
+                                                <TextBlock DockPanel.Dock="Right" Text="{Binding Count, StringFormat={}{0:N0}개}" Style="{StaticResource SummaryValueStyle}"/>
+                                                <Ellipse x:Name="GradeDot" DockPanel.Dock="Left" Width="6" Height="6" Margin="0,1,8,0" VerticalAlignment="Center" Fill="{Binding BorderBrush}"/>
+                                                <TextBlock Text="{Binding DisplayName}" Style="{StaticResource SummaryLabelStyle}"/>
+                                            </DockPanel>
+                                            <DataTemplate.Triggers>
+                                                <DataTrigger Binding="{Binding Grade}" Value="Normal">
+                                                    <Setter TargetName="GradeDot" Property="Fill" Value="{DynamicResource ToggleTrackBorderBrush}"/>
+                                                </DataTrigger>
+                                            </DataTemplate.Triggers>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
 
-                                    <ItemsControl ItemsSource="{Binding MonthlySummary}">
-                                        <ItemsControl.ItemTemplate>
-                                            <DataTemplate>
-                                                <Border Background="{DynamicResource OverlayCardBackgroundBrush}"
-                                                        BorderBrush="{Binding BorderBrush}"
-                                                        BorderThickness="1"
-                                                        CornerRadius="7"
-                                                        Padding="7,5"
-                                                        Margin="0,0,0,5">
-                                                    <DockPanel LastChildFill="False">
-                                                        <TextBlock Text="{Binding DisplayName}"
-                                                                   Foreground="{DynamicResource TextBrush}"
-                                                                   FontSize="{Binding DataContext.ItemCalendarFontSize, RelativeSource={RelativeSource AncestorType=Window}}"
-                                                                   FontWeight="SemiBold"
-                                                                   TextTrimming="CharacterEllipsis"
-                                                                   DockPanel.Dock="Left"/>
-                                                        <TextBlock Text="{Binding Count, StringFormat=x{0:N0}}"
-                                                                   Foreground="{DynamicResource OverlayInfoTextBrush}"
-                                                                   FontSize="{Binding DataContext.ItemCalendarFontSize, RelativeSource={RelativeSource AncestorType=Window}}"
-                                                                   FontWeight="Bold"
-                                                                   HorizontalAlignment="Right"
-                                                                   DockPanel.Dock="Right"/>
-                                                    </DockPanel>
-                                                </Border>
-                                            </DataTemplate>
-                                        </ItemsControl.ItemTemplate>
-                                        <ItemsControl.ItemsPanel>
-                                            <ItemsPanelTemplate>
-                                                <StackPanel/>
-                                            </ItemsPanelTemplate>
-                                        </ItemsControl.ItemsPanel>
-                                    </ItemsControl>
-                                </StackPanel>
-                            </Border>
+                                <Border Style="{StaticResource SummaryDividerStyle}"/>
+                                <DockPanel>
+                                    <TextBlock DockPanel.Dock="Right" Text="{Binding MonthlyExperienceEssenceSeedText}" Style="{StaticResource SummaryValueStyle}" Foreground="{DynamicResource OverlayAccentTextBrush}"/>
+                                    <Image DockPanel.Dock="Left" Source="pack://application:,,,/Data/images/Item/경험의 정수.png" Style="{StaticResource SummaryIconStyle}"/>
+                                    <TextBlock Text="경험의 정수" Style="{StaticResource SummaryLabelStyle}"/>
+                                </DockPanel>
 
-                            <Border Background="{DynamicResource OverlaySurfaceBackgroundBrush}"
-                                    BorderBrush="{DynamicResource OverlayCardBorderBrush}"
-                                    BorderThickness="1"
-                                    CornerRadius="8"
-                                    Padding="9"
-                                    Margin="0,10,0,0">
-                                <StackPanel>
-                                    <TextBlock Text="경험의 정수 누적 합계"
-                                               Foreground="{DynamicResource OverlayTitleAccentTextBrush}"
-                                               FontSize="{Binding ItemCalendarFontSize, Converter={StaticResource AddValueConverter}, ConverterParameter=1}"
-                                               FontWeight="SemiBold"
-                                               Margin="0,0,0,8"/>
-
-                                    <Border Background="{DynamicResource OverlayCardBackgroundBrush}"
-                                            BorderBrush="{DynamicResource OverlayCardBorderBrush}"
-                                            BorderThickness="1"
-                                            CornerRadius="6"
-                                            Padding="8,6">
-                                        <DockPanel LastChildFill="True">
-                                            <StackPanel Orientation="Horizontal"
-                                                        DockPanel.Dock="Left"
-                                                        VerticalAlignment="Center">
-                                                <Image Source="pack://application:,,,/Data/images/Item/경험의 정수.png"
-                                                       Width="14"
-                                                       Height="14"
-                                                       Margin="0,0,6,0"
-                                                       VerticalAlignment="Center"/>
-                                                <TextBlock Text="{Binding MonthlyExperienceEssenceSeedText}"
-                                                           Foreground="{DynamicResource OverlayExpAccentBrush}"
-                                                           FontSize="{Binding ItemCalendarFontSize}"
-                                                           FontWeight="SemiBold"
-                                                           TextTrimming="CharacterEllipsis"/>
-                                            </StackPanel>
-                                        </DockPanel>
-                                    </Border>
-                                </StackPanel>
-                            </Border>
-                        </StackPanel>
-                    </ScrollViewer>
-                </Border>
+                                <Border Style="{StaticResource SummaryDividerStyle}"/>
+                                <TextBlock Text="어밴던로드 누적 시드" Style="{StaticResource SummaryTitleStyle}"/>
+                                <TextBlock Text="{Binding MonthlyAbandonSeedText}" Style="{StaticResource SummaryValueStyle}" Margin="0,4,0,2" HorizontalAlignment="Left"
+                                           Foreground="{DynamicResource OverlayAccentTextBrush}"/>
+                                <ItemsControl ItemsSource="{Binding MonthlyAbandonSummary}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <DockPanel Margin="0,4,0,0" ToolTip="{Binding DisplayName}">
+                                                <TextBlock DockPanel.Dock="Right" Text="{Binding CountText}" Style="{StaticResource SummaryValueStyle}" services:ReadableText.Brush="{Binding CountForegroundHex}"/>
+                                                <Image DockPanel.Dock="Left" Source="{Binding IconUri}" Style="{StaticResource SummaryIconStyle}"/>
+                                                <TextBlock x:Name="Label" Text="{Binding DisplayName}" Style="{StaticResource SummaryLabelStyle}" services:ReadableText.Brush="{Binding NameForegroundHex}"/>
+                                            </DockPanel>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </ScrollViewer>
+                    </Border>
+                </Grid>
             </Grid>
         </Grid>
     </Border>

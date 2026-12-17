@@ -3,9 +3,9 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Media;
-using System.Windows.Shapes;
 using System.Windows.Threading;
 using TWChatOverlay.Services;
 
@@ -19,22 +19,14 @@ namespace TWChatOverlay.Views.Unlock
     /// </summary>
     internal sealed class WindowListWindow : Window
     {
-        private const double PanelWidth = 220;
+        private const double PanelWidth = 228;
         private const double DefaultMargin = 12;
         /// <summary>메뉴바와의 간격.</summary>
         private const double MenuBarGap = 6;
 
-        private static readonly SolidColorBrush PanelBgBrush = UnlockWindowStyle.Frozen(Color.FromArgb(0xF2, 0x10, 0x16, 0x14));
-        private static readonly SolidColorBrush HeaderBgBrush = UnlockWindowStyle.Frozen(Color.FromRgb(0x19, 0x21, 0x1D));
-        private static readonly SolidColorBrush FieldBgBrush = UnlockWindowStyle.Frozen(Color.FromRgb(0x0D, 0x12, 0x10));
-        private static readonly SolidColorBrush BorderBrushShared = UnlockWindowStyle.Frozen(Color.FromRgb(0x2A, 0x33, 0x2E));
-        private static readonly SolidColorBrush CheckBorderBrush = UnlockWindowStyle.Frozen(Color.FromRgb(0x3A, 0x46, 0x40));
-        private static readonly SolidColorBrush TextBrush = UnlockWindowStyle.Frozen(Color.FromRgb(0xE8, 0xEA, 0xE9));
-        private static readonly SolidColorBrush SubTextBrush = UnlockWindowStyle.Frozen(Color.FromRgb(0x8C, 0x91, 0x97));
-        private static readonly SolidColorBrush MintBrush = UnlockWindowStyle.Frozen(Color.FromRgb(0x0C, 0xD2, 0x9D));
-        private static readonly SolidColorBrush RowHoverBrush = UnlockWindowStyle.Frozen(Color.FromArgb(0x14, 0xFF, 0xFF, 0xFF));
-        private static readonly SolidColorBrush RowSelectedBrush = UnlockWindowStyle.Frozen(Color.FromArgb(0x1F, 0x0C, 0xD2, 0x9D));
-        private static readonly Geometry CheckMark = CreateCheckMark();
+        private const string VisibleGlyph = "\uE7B3";
+        private const string HiddenGlyph = "\uED1A";
+        private static readonly FontFamily IconFont = new("Segoe MDL2 Assets");
 
         private readonly TextBlock _title;
         private readonly StackPanel _rows;
@@ -51,6 +43,7 @@ namespace TWChatOverlay.Views.Unlock
             AllowsTransparency = true;
             Background = Brushes.Transparent;
             ShowInTaskbar = false;
+            AltTabVisibility.Hide(this);
             ShowActivated = false;
             Topmost = true;
             ResizeMode = ResizeMode.NoResize;
@@ -60,19 +53,20 @@ namespace TWChatOverlay.Views.Unlock
 
             _title = new TextBlock
             {
-                FontSize = 13,
+                FontSize = 14,
                 FontWeight = FontWeights.Bold,
-                Foreground = TextBrush,
                 VerticalAlignment = VerticalAlignment.Center,
-            };
+            }.Themed(TextBlock.ForegroundProperty, UnlockWindowStyle.Text);
             var header = new Border
             {
-                Background = HeaderBgBrush,
-                Padding = new Thickness(10, 7, 10, 7),
+                // 배경이 없으면 글자 밖을 잡아 끌 수 없다
+                Background = Brushes.Transparent,
+                BorderThickness = new Thickness(0, 0, 0, 1),
+                Padding = new Thickness(12, 8, 12, 8),
                 Cursor = Cursors.SizeAll,
                 ToolTip = "끌어서 옮기기",
                 Child = _title,
-            };
+            }.Themed(Border.BorderBrushProperty, UnlockWindowStyle.Border);
             header.MouseLeftButtonDown += Header_MouseLeftButtonDown;
 
             Button showAll = CreateButton("전체 보이기");
@@ -82,20 +76,21 @@ namespace TWChatOverlay.Views.Unlock
                 Refresh();
             };
             Button hideAll = CreateButton("전체 숨기기");
-            hideAll.Margin = new Thickness(6, 0, 0, 0);
+            showAll.Margin = new Thickness(0, 0, 3, 0);
+            hideAll.Margin = new Thickness(3, 0, 0, 0);
             hideAll.Click += (_, _) =>
             {
                 Service.SetAllListedHidden(true);
                 Refresh();
             };
-            var buttons = new StackPanel
+            var buttons = new UniformGrid
             {
-                Orientation = Orientation.Horizontal,
-                Margin = new Thickness(8, 8, 8, 6),
+                Columns = 2,
+                Margin = new Thickness(10, 9, 10, 7),
                 Children = { showAll, hideAll },
             };
 
-            _rows = new StackPanel { Margin = new Thickness(6, 0, 6, 0) };
+            _rows = new StackPanel { Margin = new Thickness(10, 0, 10, 0) };
             var scroll = new ScrollViewer
             {
                 Content = _rows,
@@ -110,21 +105,18 @@ namespace TWChatOverlay.Views.Unlock
             var hint = new TextBlock
             {
                 Text = "누르면 그 창을 보이게 하고 선택합니다. 선택된 줄을 한 번 더 누르면 배치하는 동안만 숨깁니다.",
-                FontSize = 10.5,
-                Foreground = SubTextBrush,
+                FontSize = 11,
                 TextWrapping = TextWrapping.Wrap,
-                Margin = new Thickness(10, 6, 10, 8),
-            };
+                Margin = new Thickness(12, 8, 12, 10),
+            }.Themed(TextBlock.ForegroundProperty, UnlockWindowStyle.SubText);
 
             Content = new Border
             {
-                Background = PanelBgBrush,
-                BorderBrush = MintBrush,
                 BorderThickness = new Thickness(1),
-                CornerRadius = new CornerRadius(3),
+                CornerRadius = new CornerRadius(OverlayChrome.PanelRadius),
                 SnapsToDevicePixels = true,
-                Child = new StackPanel { Children = { header, buttons, scroll, hint } },
-            };
+                Child = new StackPanel { Children = { header, buttons, scroll, OverlayChrome.MakeDivider(new Thickness(10, 6, 10, 0)), hint } },
+            }.Themed(Border.BackgroundProperty, UnlockWindowStyle.Panel).Themed(Border.BorderBrushProperty, UnlockWindowStyle.Border);
 
             PositionNextToMenuBar();
 
@@ -196,74 +188,63 @@ namespace TWChatOverlay.Views.Unlock
                 {
                     Text = "떠 있는 창이 없습니다",
                     FontSize = 12,
-                    Foreground = SubTextBrush,
                     Margin = new Thickness(4, 4, 4, 4),
-                });
+                }.Themed(TextBlock.ForegroundProperty, UnlockWindowStyle.SubText));
             }
         }
 
         /// <summary>
         /// 목록의 한 줄. 줄 전체가 하나의 누름 대상이다: 누르면 그 창을 보이게 하고 선택하며,
-        /// 이미 선택된 줄을 한 번 더 누르면 배치하는 동안 숨긴다. 체크 표시는 보이는지만 나타낸다.
+        /// 이미 선택된 줄을 한 번 더 누르면 배치하는 동안 숨긴다. 눈 그림은 보이는지만 나타낸다.
         /// </summary>
         private FrameworkElement CreateRow(UiLockService.ListedWindow row)
         {
-            var check = new Border
+            var eye = new TextBlock
             {
-                Width = 16,
-                Height = 16,
-                Margin = new Thickness(4, 0, 8, 0),
-                CornerRadius = new CornerRadius(3),
-                BorderThickness = new Thickness(1),
-                BorderBrush = row.IsHidden ? CheckBorderBrush : MintBrush,
-                Background = FieldBgBrush,
+                Text = row.IsHidden ? HiddenGlyph : VisibleGlyph,
+                FontFamily = IconFont,
+                FontSize = 13,
+                Margin = new Thickness(8, 1, 0, 0),
                 VerticalAlignment = VerticalAlignment.Center,
-                Child = new Path
-                {
-                    Data = CheckMark,
-                    Stroke = MintBrush,
-                    StrokeThickness = 1.8,
-                    StrokeStartLineCap = PenLineCap.Round,
-                    StrokeEndLineCap = PenLineCap.Round,
-                    StrokeLineJoin = PenLineJoin.Round,
-                    Visibility = row.IsHidden ? Visibility.Collapsed : Visibility.Visible,
-                },
-            };
+            }.Themed(TextBlock.ForegroundProperty, row.IsSelected ? UnlockWindowStyle.Accent : row.IsHidden ? UnlockWindowStyle.SubText : UnlockWindowStyle.Label);
 
             var name = new TextBlock
             {
                 Text = row.Name,
-                FontSize = 12,
+                FontSize = 12.5,
                 FontWeight = row.IsSelected ? FontWeights.Bold : FontWeights.Normal,
-                Foreground = row.IsSelected ? MintBrush : row.IsHidden ? SubTextBrush : TextBrush,
                 TextTrimming = TextTrimming.CharacterEllipsis,
                 VerticalAlignment = VerticalAlignment.Center,
-            };
+            }.Themed(TextBlock.ForegroundProperty, row.IsHidden ? UnlockWindowStyle.SubText : UnlockWindowStyle.Text);
 
-            var grid = new Grid();
-            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-            Grid.SetColumn(check, 0);
-            Grid.SetColumn(name, 1);
-            grid.Children.Add(check);
-            grid.Children.Add(name);
+            var content = new DockPanel();
+            DockPanel.SetDock(eye, Dock.Right);
+            content.Children.Add(eye);
+            content.Children.Add(name);
 
             var host = new Border
             {
-                Background = row.IsSelected ? RowSelectedBrush : Brushes.Transparent,
-                CornerRadius = new CornerRadius(3),
-                Padding = new Thickness(0, 4, 6, 4),
-                Margin = new Thickness(0, 1, 0, 1),
+                Background = Brushes.Transparent,
+                BorderBrush = Brushes.Transparent,
+                BorderThickness = new Thickness(1),
+                CornerRadius = new CornerRadius(5),
+                Height = 28,
+                Padding = new Thickness(8, 0, 8, 0),
+                Margin = new Thickness(0, 0, 0, 2),
                 Cursor = Cursors.Hand,
                 Tag = row.Key,
                 ToolTip = row.IsHidden ? $"{row.Name} — 눌러서 다시 보이고 선택"
                     : row.IsSelected ? $"{row.Name} — 한 번 더 누르면 배치하는 동안 숨김"
                     : $"{row.Name} — 눌러서 선택",
-                Child = grid,
+                Child = content,
             };
-            if (!row.IsSelected)
+            if (row.IsSelected)
             {
-                host.MouseEnter += (_, _) => host.Background = RowHoverBrush;
+                host.Themed(Border.BackgroundProperty, UnlockWindowStyle.RowSelected).Themed(Border.BorderBrushProperty, UnlockWindowStyle.Accent);
+            }
+            else
+            {
+                host.MouseEnter += (_, _) => host.Themed(Border.BackgroundProperty, UnlockWindowStyle.RowHover);
                 host.MouseLeave += (_, _) => host.Background = Brushes.Transparent;
             }
             host.MouseLeftButtonDown += (_, e) =>
@@ -277,25 +258,9 @@ namespace TWChatOverlay.Views.Unlock
 
         private static Button CreateButton(string text)
         {
-            var button = new Button
-            {
-                Content = text,
-                Padding = new Thickness(8, 3, 8, 3),
-                FontSize = 11,
-                FontWeight = FontWeights.Bold,
-                Cursor = Cursors.Hand,
-                Foreground = Brushes.White,
-                Focusable = false,
-            };
-            button.SetResourceReference(StyleProperty, "SimButtonStyle");
+            var button = new Button { Content = text, Height = 26, Padding = new Thickness(0), Focusable = false };
+            button.SetResourceReference(StyleProperty, "OverlayChipButtonStyle");
             return button;
-        }
-
-        private static Geometry CreateCheckMark()
-        {
-            Geometry geometry = Geometry.Parse("M 3,7.5 L 6,10.5 L 11,4");
-            geometry.Freeze();
-            return geometry;
         }
 
         #region 자리 (메뉴바 옆, 끌어 옮기기)

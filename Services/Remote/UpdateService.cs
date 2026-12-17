@@ -108,7 +108,7 @@ namespace TWChatOverlay.Services
                     {
                         await InvokeOnUIAsync(() =>
                         {
-                            DialogService.ShowTopmost(
+                            DialogService.Show(
                                 null,
                                 $"현재 버전이 최신입니다.\n현재: {FormatVersion(currentVersion)}",
                                 "업데이트 알림",
@@ -339,7 +339,7 @@ namespace TWChatOverlay.Services
             {
                 await InvokeOnUIAsync(() =>
                 {
-                    DialogService.ShowTopmost(
+                    DialogService.Show(
                         null,
                         $"업데이트 적용 중 오류가 발생했습니다.\n{ex.Message}",
                         "업데이트 오류",

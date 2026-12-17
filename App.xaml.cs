@@ -48,7 +48,7 @@ namespace TWChatOverlay
             if (!isNewInstance)
             {
                 AppLogger.Warn("Startup cancelled because another instance is already running.");
-                MessageBox.Show("TWChatOverlay가 이미 실행 중입니다.", "알림",
+                DialogService.Show("TWChatOverlay가 이미 실행 중입니다.", "알림",
                     MessageBoxButton.OK, MessageBoxImage.Information);
                 Current.Shutdown();
                 return;
@@ -82,7 +82,7 @@ namespace TWChatOverlay
             if (!ConfigService.VerifyWritable(out string? writeError))
             {
                 AppLogger.Warn($"Settings folder is not writable: {writeError}");
-                MessageBox.Show(
+                DialogService.Show(
                     $"프로그램 폴더에 설정을 저장할 수 없습니다.\n\n원인: {writeError}\n\n" +
                     "이대로 사용하면 설정이 저장되지 않습니다. 폴더를 문서/바탕화면 등 쓰기 가능한 위치로 옮기거나, 관리자 권한으로 실행해 주세요.",
                     "설정 저장 불가",
@@ -119,6 +119,7 @@ namespace TWChatOverlay
                 services.AddSingleton<ItemDropToastService>();
                 services.AddSingleton<NotificationService>();
                 services.AddSingleton<WeeklySeedRewardService>();
+                services.AddSingleton<WeeklyElsoService>();
                 services.AddSingleton<DropItemResolver>();
                 services.AddSingleton<ToastStackService>();
                 services.AddSingleton<ChatWindowHub>();
@@ -136,6 +137,7 @@ namespace TWChatOverlay
             });
 
             RenderModeSwitch.Apply(settings.UseHardwareRendering, softwareRenderForced);
+            ThemeService.Apply(settings.OverlayTheme); // 첫 창을 만들기 전에
 
             EtaProfileResolver.InitializeAsync();
             AppServices.Get<BlacklistService>().Initialize();

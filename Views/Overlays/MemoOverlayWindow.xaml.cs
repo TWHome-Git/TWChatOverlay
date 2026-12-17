@@ -327,10 +327,10 @@ namespace TWChatOverlay.Views
                 {
                     Width = 18,
                     Height = 18,
-                    Margin = new Thickness(0, 0, 4, 0),
-                    CornerRadius = new CornerRadius(3),
+                    Margin = new Thickness(0, 0, 5, 0),
+                    CornerRadius = new CornerRadius(4),
                     BorderThickness = new Thickness(1),
-                    BorderBrush = Brushes.Black,
+                    BorderBrush = Brushes.Transparent,
                     Background = MemoColorMarkup.BrushOf(name),
                     Cursor = Cursors.Hand,
                     ToolTip = name + $" (#{color.R:X2}{color.G:X2}{color.B:X2})",

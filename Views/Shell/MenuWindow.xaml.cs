@@ -1,7 +1,9 @@
 ﻿using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Media;
 using TWChatOverlay.Services;
 
@@ -9,6 +11,17 @@ namespace TWChatOverlay.Views
 {
     public partial class MenuWindow : Window
     {
+        /// <summary>지금 크기 설정의 치수.</summary>
+        private Models.MenuBarMetrics _metrics = Models.MenuBarMetrics.Get(null);
+        /// <summary>메뉴 바의 두께 (세로형은 폭, 가로형은 높이).</summary>
+        private double BarThickness => _metrics.Thickness;
+        /// <summary>이름까지 보일 때의 폭 (세로형).</summary>
+        private double NamesBarWidth => _metrics.NamesWidth;
+        private const int NameToolTipDelayMs = 700;
+        private readonly System.Windows.Threading.DispatcherTimer _namesHideTimer = new() { Interval = TimeSpan.FromMilliseconds(250) };
+        private bool _namesShown;
+        /// <summary>화면 오른쪽 끝에서 이름을 펼치느라 왼쪽으로 옮긴 거리. 저장하는 위치에는 넣지 않는다.</summary>
+        private double _expandShift;
         private Button? _activeSubmenuButton;
         private readonly System.Windows.Threading.DispatcherTimer _menuAutoHideTimer;
         private bool _isPinned; // 아이콘 클릭으로 고정 — 자동 접힘 없이 상시 표시
@@ -21,13 +34,26 @@ namespace TWChatOverlay.Views
         {
             InitializeComponent();
             WindowFontService.Apply(this);
+            SetUpNameToolTips();
             _notifyIcon = CreateNotifyIcon();
             LocationChanged += MenuWindow_LocationChanged;
 
             // 채팅창 탭과 같은 방식: 마우스가 올라오면 펼치고, 벗어난 채 3초가 지나면 접는다
             _menuAutoHideTimer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(3) };
             _menuAutoHideTimer.Tick += (_, _) => CollapseMenuBody();
-            MouseEnter += (_, _) => ExpandMenuBodyTemporarily();
+            MouseEnter += (_, _) =>
+            {
+                ExpandMenuBodyTemporarily();
+                _namesHideTimer.Stop();
+                SetNamesShown(true);
+            };
+            MouseLeave += (_, _) => _namesHideTimer.Start();
+            _namesHideTimer.Tick += (_, _) =>
+            {
+                _namesHideTimer.Stop();
+                if (!IsMouseOver)
+                    SetNamesShown(false);
+            };
             MouseMove += (_, _) => ExpandMenuBodyTemporarily();
             ExpandMenuBodyTemporarily();
 
@@ -40,8 +66,9 @@ namespace TWChatOverlay.Views
                     WindowPlacement.ApplyStored(this, settings.MenuWindowLeft, settings.MenuWindowTop);
                 }
 
-                ApplyMenuOrientation(settings.MenuWindowHorizontal);
+                ApplyBarLayout(settings);
                 ApplyPinned(settings.MenuWindowPinned, persist: false);
+                Loaded += (_, _) => PullInsideScreen();
                 settings.PropertyChanged += SharedSettings_PropertyChanged;
             }
             catch (Exception ex) { AppLogger.Warn("Failed to restore menu window position.", ex); }
@@ -74,6 +101,7 @@ namespace TWChatOverlay.Views
             {
                 try { Dispatcher.Invoke(() => SetButtonActive(BtnHuntRecord, visible)); } catch { }
             };
+            WeeklyStatsWindow.VisibilityChanged += visible => SetButtonActive(BtnWeeklyStats, visible);
             ApplyMinimizeHighlight(AppServices.Get<TrayAllWindowsService>().IsTrayed);
             AppLogger.Info("Menu window initialized.");
         }
@@ -88,6 +116,7 @@ namespace TWChatOverlay.Views
             {
                 var settings = GetSharedSettings();
                 WindowPlacement.ApplyStored(this, settings.MenuWindowLeft, settings.MenuWindowTop);
+                PullInsideScreen();
             }
             catch (Exception ex) { AppLogger.Warn("Failed to apply stored menu window position.", ex); }
 
@@ -136,7 +165,7 @@ namespace TWChatOverlay.Views
             {
                 Dispatcher.Invoke(() =>
                 {
-                    UnlockGlyph.Text = unlocked ? "" : "";
+                    BtnUnlock.Content = unlocked ? "\uE785" : "\uE72E";
                     SetButtonActive(BtnUnlock, unlocked);
                 });
             }
@@ -146,63 +175,189 @@ namespace TWChatOverlay.Views
         private void SharedSettings_PropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
         {
             // 이름이 비어 있으면 설정이 통째로 바뀐 것(프로필 불러오기·초기화)이므로 함께 다시 적용한다.
-            if (!string.IsNullOrEmpty(e.PropertyName) &&
+            bool allChanged = string.IsNullOrEmpty(e.PropertyName);
+            bool sizeChanged = e.PropertyName == nameof(Models.ChatSettings.MenuBarSize);
+            if (!allChanged && !sizeChanged &&
                 e.PropertyName != nameof(Models.ChatSettings.MenuWindowHorizontal))
                 return;
 
             try
             {
-                Dispatcher.Invoke(() => ApplyMenuOrientation(GetSharedSettings().MenuWindowHorizontal));
+                Dispatcher.Invoke(() =>
+                {
+                    ApplyBarLayout(GetSharedSettings());
+                    // 통째로 바뀐 때는 아직 옛 자리다. 여기서 당기면 옛 자리가 새 설정에 저장되므로 ApplyStoredPosition이 한다.
+                    if (!sizeChanged)
+                        return;
+                    ExpandMenuBodyTemporarily(); // 접혀 있어도 바뀐 크기가 보이게
+                    PullInsideScreen();
+                });
             }
-            catch { }
+            catch (Exception ex) { AppLogger.Warn("Failed to apply menu bar layout.", ex); }
+        }
+
+        /// <summary>설정의 크기와 방향을 메뉴 바에 적용한다.</summary>
+        private void ApplyBarLayout(Models.ChatSettings settings)
+        {
+            SetNamesShown(false); // 펼친 폭은 크기마다 다르다. 마우스가 올라가 있으면 ApplyMenuOrientation이 다시 펼친다
+            ApplyMetrics(Models.MenuBarMetrics.Get(settings.MenuBarSize));
+            ApplyMenuOrientation(settings.MenuWindowHorizontal);
+        }
+
+        private void ApplyMetrics(Models.MenuBarMetrics metrics)
+        {
+            _metrics = metrics;
+            Resources["MenuButtonHeight"] = metrics.ButtonHeight;
+            Resources["MenuGlyphCellWidth"] = metrics.GlyphCellWidth;
+            Resources["MenuGlyphSize"] = metrics.GlyphSize;
+            Resources["MenuSmallGlyphSize"] = metrics.SmallGlyphSize;
+            Resources["MenuNameSize"] = metrics.NameSize;
+
+            AppIconArea.Height = metrics.AppIconHeight;
+            AppIconImage.Width = AppIconImage.Height = metrics.AppIconSize;
+            // 테두리가 버튼보다 양쪽 0.5씩 두꺼워 칸이 1 좁다. 남는 1은 오른쪽에 둔다 (글자가 흐려지지 않게 정수로)
+            double side = metrics.GlyphCellWidth - 1 - metrics.AppIconSize;
+            AppIconImage.Margin = new Thickness(Math.Floor(side / 2), 0, Math.Ceiling(side / 2), 0);
+            LogReadIndicator.LayoutTransform = new ScaleTransform(metrics.Scale, metrics.Scale);
+        }
+
+        /// <summary>
+        /// 크기 설정 때문에 화면 밖으로 나간 만큼만 안으로 당긴다.
+        /// '작게'였어도 밖이었을 자리는 사용자가 일부러 둔 것일 수 있어 건드리지 않는다.
+        /// </summary>
+        private void PullInsideScreen()
+        {
+            if (!IsLoaded || _namesShown)
+                return;
+
+            UpdateLayout();
+            if (FindWorkArea() is not Rect area)
+                return;
+
+            double left = Pull(Left, ActualWidth, area.Right);
+            double top = Pull(Top, ActualHeight, area.Bottom);
+            if (left != Left) Left = left;
+            if (top != Top) Top = top;
+
+            double Pull(double start, double length, double edge)
+            {
+                double over = start + length - edge;
+                double grown = Math.Ceiling(length * _metrics.GrownShare);
+                return over > 0 && over <= grown ? start - over : start;
+            }
         }
 
         /// <summary>메뉴 바를 세로형/가로형으로 전환한다.</summary>
         private void ApplyMenuOrientation(bool horizontal)
         {
-            if (RootPanel == null || MenuBody == null || ButtonsGrid == null) return;
+            if (RootPanel == null || MenuBody == null) return;
 
             // 양축 SizeToContent는 WindowStyle=None+DPI 조합에서 크기를 잘못 계산하므로
             // 방향별로 한 축만 자동, 다른 축은 고정한다
             if (horizontal)
             {
                 SizeToContent = SizeToContent.Width;
-                Height = 44;
+                Height = BarThickness;
                 Width = double.NaN;
             }
             else
             {
                 SizeToContent = SizeToContent.Height;
-                Width = 44;
+                Width = BarThickness;
                 Height = double.NaN;
             }
 
             RootPanel.Orientation = horizontal ? Orientation.Horizontal : Orientation.Vertical;
-            MenuBody.Orientation = horizontal ? Orientation.Horizontal : Orientation.Vertical;
-            // 칸 수는 버튼 수에 맞춘다 — 고정해 두면 버튼을 하나 더 넣었을 때 마지막 버튼(종료)이 칸 밖으로 밀린다
-            int buttonCount = Math.Max(1, ButtonsGrid.Children.Count);
-            ButtonsGrid.Rows = horizontal ? 1 : buttonCount;
-            ButtonsGrid.Columns = horizontal ? buttonCount : 1;
+            RootPanel.Margin = horizontal ? new Thickness(2, 0, 2, 0) : new Thickness(0, 2, 0, 2);
+            MenuBody.Orientation = RootPanel.Orientation;
+            foreach (FrameworkElement item in MenuButtons.Append<FrameworkElement>(AppIconArea))
+            {
+                item.Margin = horizontal ? new Thickness(1, 2, 1, 2) : new Thickness(2, 1, 2, 1);
+                item.Width = horizontal ? _metrics.CellWidth : double.NaN;
+                // 세로형은 올리면 이름이 펼쳐지므로 설명은 보통 속도로, 가로형은 설명이 이름을 대신하므로 바로
+                ToolTipService.SetInitialShowDelay(item, horizontal ? 0 : NameToolTipDelayMs);
+                if (item.ToolTip is ToolTip tip)
+                    tip.Placement = horizontal ? PlacementMode.Bottom : PlacementMode.Right;
+            }
+            double inset = Math.Round(7 * _metrics.Scale), gap = Math.Round(3 * _metrics.Scale);
+            foreach (Border separator in MenuBody.Children.OfType<Border>())
+            {
+                separator.Width = horizontal ? 1 : double.NaN;
+                separator.Height = horizontal ? double.NaN : 1;
+                separator.Margin = horizontal ? new Thickness(gap, inset, gap, inset) : new Thickness(inset, gap, inset, gap);
+            }
 
-            if (horizontal)
+            SetNamesShown(IsMouseOver);
+        }
+
+        private IEnumerable<Button> MenuButtons => MenuBody.Children.OfType<Button>();
+
+        /// <summary>버튼 설명을 메뉴 바 모양의 풍선으로 바꾼다 (설명이 없는 버튼은 그대로 둔다).</summary>
+        private void SetUpNameToolTips()
+        {
+            var style = (Style)FindResource("MenuNameToolTipStyle");
+            foreach (FrameworkElement item in MenuButtons.Append<FrameworkElement>(AppIconArea))
             {
-                // 가로형: 최소화 버튼을 세로쓰기(최/소/화)로 좁고 길게
-                MinimizeText.Text = "최\n소\n화";
-                BtnMinimize.Width = 18;
-                BtnMinimize.Height = double.NaN;
-                BtnMinimize.HorizontalAlignment = HorizontalAlignment.Center;
-                BtnMinimize.VerticalAlignment = VerticalAlignment.Stretch;
-                BtnMinimize.Margin = new Thickness(2, 2, 4, 2);
+                if (item.ToolTip is not string name)
+                    continue;
+                var toolTip = new ToolTip { Content = name, Style = style, HorizontalOffset = 4, FontFamily = FontFamily };
+                WindowFontService.FollowHinting(toolTip);
+                item.ToolTip = toolTip;
+                ToolTipService.SetBetweenShowDelay(item, 0);
+                ToolTipService.SetShowDuration(item, 10000);
             }
-            else
+        }
+
+        /// <summary>
+        /// 세로형 메뉴 바를 이름까지 보이는 폭으로 넓히거나 아이콘만 보이는 폭으로 되돌린다.
+        /// 오른쪽에 자리가 없으면 넓히는 동안만 왼쪽으로 옮긴다 (<see cref="_expandShift"/>). 가로형은 늘 아이콘만 보인다.
+        /// </summary>
+        private void SetNamesShown(bool shown)
+        {
+            bool vertical = RootPanel.Orientation == Orientation.Vertical;
+            shown &= vertical;
+            if (!shown)
+                _namesHideTimer.Stop();
+            if (shown == _namesShown)
+                return;
+
+            _namesShown = shown;
+            Resources["MenuNameVisibility"] = shown ? Visibility.Visible : Visibility.Collapsed;
+
+            if (shown)
             {
-                MinimizeText.Text = "최소화";
-                BtnMinimize.Width = double.NaN;
-                BtnMinimize.Height = 18;
-                BtnMinimize.HorizontalAlignment = HorizontalAlignment.Stretch;
-                BtnMinimize.VerticalAlignment = VerticalAlignment.Center;
-                BtnMinimize.Margin = new Thickness(2, 2, 2, 4);
+                double shift = OverflowRight(NamesBarWidth);
+                if (shift > 0)
+                {
+                    _expandShift = shift;
+                    Left -= shift;
+                }
+                Width = NamesBarWidth;
+                return;
             }
+
+            if (vertical)
+                Width = BarThickness;
+            double restore = _expandShift;
+            _expandShift = 0;
+            if (restore > 0)
+                Left += restore;
+        }
+
+        /// <summary>지금 자리에서 폭을 넓히면 그 모니터의 오른쪽 끝을 얼마나 넘는지.</summary>
+        private double OverflowRight(double width)
+            => FindWorkArea() is Rect area ? Math.Max(0, Left + width - area.Right) : 0;
+
+        /// <summary>메뉴 바의 앱 아이콘이 놓인 모니터의 작업 영역.</summary>
+        private Rect? FindWorkArea()
+        {
+            double center = Left + BarThickness / 2;
+            foreach (Rect area in ScreenBoundsHelper.GetMonitorWorkAreas())
+            {
+                if (center >= area.Left && center < area.Right && Top < area.Bottom && Top + BarThickness > area.Top)
+                    return area;
+            }
+            return null;
         }
 
         /// <summary>메뉴 몸통을 펼치고 자동 접힘 타이머를 다시 건다.</summary>
@@ -249,7 +404,14 @@ namespace TWChatOverlay.Views
             // 창이 움직이지 않았으면 드래그가 아니라 클릭 → 고정 토글
             bool moved = Math.Abs(Left - startLeft) > 0.5 || Math.Abs(Top - startTop) > 0.5;
             if (!moved)
+            {
                 ApplyPinned(!_isPinned, persist: true);
+                return;
+            }
+
+            // 끌어 놓은 자리가 새 기준 자리다
+            _expandShift = 0;
+            PersistMenuWindowPosition();
         }
 
         /// <summary>고정 상태를 적용한다. 고정되면 아이콘 테두리가 강조되고 메뉴가 상시 표시된다.</summary>
@@ -259,7 +421,7 @@ namespace TWChatOverlay.Views
 
             if (AppIconArea != null)
             {
-                // 활성 메뉴 버튼(SetButtonActive)과 동일한 하이라이트: 테마 민트 2px 테두리만
+                // 고정 표시: 앱 아이콘에 민트 테두리
                 if (pinned)
                     AppIconArea.SetResourceReference(Border.BorderBrushProperty, "OverlayAccentBorderBrush");
                 else
@@ -289,7 +451,7 @@ namespace TWChatOverlay.Views
 
         protected override void OnClosed(System.EventArgs e)
         {
-            try { _menuAutoHideTimer.Stop(); } catch { }
+            try { _menuAutoHideTimer.Stop(); _namesHideTimer.Stop(); } catch { }
             try { GetSharedSettings().PropertyChanged -= SharedSettings_PropertyChanged; } catch { }
             try { AppServices.Get<TrayAllWindowsService>().TrayStateChanged -= OnTrayStateChanged; } catch { }
             try
@@ -385,8 +547,11 @@ namespace TWChatOverlay.Views
                     }
                     catch (Exception ex)
                     {
-                        try { MessageBox.Show($"DailyWeekly 창을 열 수 없습니다:\n{ex.Message}", "오류", MessageBoxButton.OK, MessageBoxImage.Error); } catch { }
+                        try { DialogService.Show($"DailyWeekly 창을 열 수 없습니다:\n{ex.Message}", "오류", MessageBoxButton.OK, MessageBoxImage.Error); } catch { }
                     }
+                    break;
+                case "BtnWeeklyStats":
+                    WeeklyStatsWindow.Toggle(GetSharedSettings());
                     break;
                 case "BtnCalendar":
                     try
@@ -406,7 +571,7 @@ namespace TWChatOverlay.Views
                     }
                     catch (Exception ex)
                     {
-                        try { MessageBox.Show($"달력 창을 열 수 없습니다:\n{ex.Message}", "오류", MessageBoxButton.OK, MessageBoxImage.Error); } catch { }
+                        try { DialogService.Show($"달력 창을 열 수 없습니다:\n{ex.Message}", "오류", MessageBoxButton.OK, MessageBoxImage.Error); } catch { }
                     }
                     break;
                 case "BtnShoutReplay":
@@ -453,7 +618,7 @@ namespace TWChatOverlay.Views
             catch (Exception ex)
             {
                 AppLogger.Warn("Failed to open TWPage in browser.", ex);
-                try { MessageBox.Show($"홈페이지를 열 수 없습니다:\n{Services.RemoteEndpoints.TwPageUrl}", "오류", MessageBoxButton.OK, MessageBoxImage.Error); } catch { }
+                try { DialogService.Show($"홈페이지를 열 수 없습니다:\n{Services.RemoteEndpoints.TwPageUrl}", "오류", MessageBoxButton.OK, MessageBoxImage.Error); } catch { }
             }
         }
 
@@ -658,7 +823,7 @@ namespace TWChatOverlay.Views
 
                 host.Show();
                 host.ShowHostContent(settingsView, "설정");
-                // 설정 콘텐츠 폭(내비 168 + 본문 620 + 여백/스크롤바)에 맞춘 크기에 '설정 창 배율'을 곱해 창을 고정한다
+                // 설정 콘텐츠 폭(메뉴 200 + 카드 두 열)에 맞춘 크기에 '설정 창 배율'을 곱해 창을 고정한다
                 settingsView.ApplyHostScale(host);
                 SetMainAddonPositionMode(false);
 
@@ -715,16 +880,7 @@ namespace TWChatOverlay.Views
         private void SetButtonActive(Button btn, bool active)
         {
             if (btn == null) return;
-            try
-            {
-                // 고정된 앱 아이콘과 같은 하이라이트 (테마 민트 2px)
-                btn.BorderThickness = active ? new Thickness(2) : new Thickness(0);
-                if (active)
-                    btn.SetResourceReference(Control.BorderBrushProperty, "OverlayAccentBorderBrush");
-                else
-                    btn.BorderBrush = Brushes.Transparent;
-            }
-            catch { }
+            btn.Tag = active ? "On" : null; // 모양은 MenuIconButtonStyle의 트리거
         }
 
         private TrayIconService CreateNotifyIcon()
@@ -758,23 +914,14 @@ namespace TWChatOverlay.Views
             try { Dispatcher.Invoke(() => ApplyMinimizeHighlight(trayed)); } catch { }
         }
 
-        /// <summary>최소화 상태에서는 [최소화] 버튼을 활성 버튼과 같은 민트 테두리로 강조하고 복원 안내로 바꾼다.</summary>
+        /// <summary>최소화 상태에서는 최소화 버튼을 켜진 버튼과 같은 모양으로 강조하고 복원 안내로 바꾼다.</summary>
         private void ApplyMinimizeHighlight(bool trayed)
         {
             if (BtnMinimize == null) return;
 
-            if (trayed)
-            {
-                BtnMinimize.SetResourceReference(Control.BorderBrushProperty, "OverlayAccentBorderBrush");
-                BtnMinimize.BorderThickness = new Thickness(2);
-                BtnMinimize.ToolTip = "최소화 상태 — 한 번 더 누르면 모든 창 복원";
-            }
-            else
-            {
-                BtnMinimize.SetResourceReference(Control.BorderBrushProperty, "ControlBorderBrush");
-                BtnMinimize.BorderThickness = new Thickness(1);
-                BtnMinimize.ToolTip = "모든 창 트레이로 최소화";
-            }
+            SetButtonActive(BtnMinimize, trayed);
+            if (BtnMinimize.ToolTip is ToolTip tip)
+                tip.Content = trayed ? "최소화 상태 — 한 번 더 누르면 모든 창 복원" : "모든 창 트레이로 최소화";
         }
 
         /// <summary>메뉴 바를 제외한 모든 창을 트레이로 숨깁니다.</summary>
@@ -806,7 +953,7 @@ namespace TWChatOverlay.Views
         private void PersistMenuWindowPosition()
         {
             var settings = GetSharedSettings();
-            settings.MenuWindowLeft = Left;
+            settings.MenuWindowLeft = Left + _expandShift;
             settings.MenuWindowTop = Top;
             ConfigService.SaveDeferred(settings);
         }

@@ -29,7 +29,7 @@ namespace TWChatOverlay.Views
             if (ChatCloneWindow.TryOpen(_settings))
                 return;
 
-            MessageBox.Show("채팅창은 최대 2개까지 열 수 있습니다.", "채팅창 제한", MessageBoxButton.OK, MessageBoxImage.Information);
+            DialogService.Show("채팅창은 최대 2개까지 열 수 있습니다.", "채팅창 제한", MessageBoxButton.OK, MessageBoxImage.Information);
         }
 
         private void MainBorder_MouseEnter(object sender, MouseEventArgs e)
@@ -104,6 +104,7 @@ namespace TWChatOverlay.Views
 
         private void ApplyAllSettingsToWindows()
         {
+            ThemeService.Apply(_settings.OverlayTheme);
             ApplyInitialSettings();
             ApplyRenderMode();
             _stickyService?.UpdatePositionImmediately();
@@ -116,7 +117,6 @@ namespace TWChatOverlay.Views
             ApplyBuffTrackerHelperWindowSettings();
             RefreshExpTrackerWindow();
             ApplyChatCloneWindowState();
-            ApplyAbandonRoadSummaryWindowVisibility();
 
             // 던전 카운트 표시창은 입장할 때 서비스가 띄운다. 꺼졌으면 미리보기만 내린다.
             if (!_settings.ShowDungeonCountDisplayWindow)
@@ -216,6 +216,7 @@ namespace TWChatOverlay.Views
                 nameof(ChatSettings.LineMargin), nameof(ChatSettings.LineMarginLeft));
             Map(OnMainWindowChatTabTagChanged, nameof(ChatSettings.MainWindowChatTabTag));
             Map(ApplyRenderMode, nameof(ChatSettings.UseHardwareRendering));
+            Map(() => ThemeService.Apply(_settings.OverlayTheme), nameof(ChatSettings.OverlayTheme));
 
             // 부속 창 표시
             Map(ApplyDailyWeeklyWindowVisibility, nameof(ChatSettings.ShowDailyWeeklyContentOverlay));
@@ -240,7 +241,9 @@ namespace TWChatOverlay.Views
             // 단축키
             Map(ApplyHotKeys,
                 nameof(ChatSettings.ExitHotKey), nameof(ChatSettings.ToggleOverlayHotKey), nameof(ChatSettings.ToggleDailyWeeklyContentHotKey),
-                nameof(ChatSettings.ToggleSettingsHotKey), nameof(ChatSettings.ToggleTrayAllHotKey), nameof(ChatSettings.ToggleUnlockHotKey));
+                nameof(ChatSettings.ToggleSettingsHotKey), nameof(ChatSettings.ToggleTrayAllHotKey), nameof(ChatSettings.ToggleUnlockHotKey),
+                nameof(ChatSettings.ToggleTimerHotKey), nameof(ChatSettings.ToggleHuntRecordHotKey), nameof(ChatSettings.ToggleWeeklyStatsHotKey), nameof(ChatSettings.ToggleItemCalendarHotKey),
+                nameof(ChatSettings.ToggleShoutLogHotKey), nameof(ChatSettings.ToggleMemoHotKey), nameof(ChatSettings.OpenWebDbHotKey));
 
             return routes;
         }
@@ -328,18 +331,10 @@ namespace TWChatOverlay.Views
 
         private void OnAbandonRoadSummaryWindowSettingChanged()
         {
-            if (_isInitialSetupWizardRunning)
-            {
-                ShowAbandonRoadSummaryWindow(previewMode: true, restartLifetime: false, activateWindow: false, forcePreview: true);
-            }
-            else if (_settings.ShowAbandonRoadSummaryWindow && _isAddonPositionMode)
-            {
-                ShowAbandonRoadSummaryWindow(previewMode: _isAddonPositionMode);
-            }
-            else if (_AbandonRoadSummaryWindow != null)
-            {
-                try { _AbandonRoadSummaryWindow.Close(); } catch { }
-            }
+            if (_isInitialSetupWizardRunning || (_settings.ShowAbandonRoadSummaryWindow && _isAddonPositionMode))
+                WeeklyStatsWindow.ShowPositionPreview(_settings);
+            else
+                WeeklyStatsWindow.CloseUnlessOpenedByUser();
         }
 
         private void ApplyMainTabState(string tabTag, bool persistSettings = true, bool refreshLogDisplay = true)

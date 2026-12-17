@@ -2,6 +2,8 @@
         xmlns:ov="clr-namespace:TWChatOverlay.Views"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:services="clr-namespace:TWChatOverlay.Services"
+        services:DarkScope.IsOn="True"
         Title="보급품 탈환"
         Width="294"
         Height="204"
@@ -14,10 +16,8 @@
         WindowStartupLocation="CenterScreen">
     <Border x:Name="RootBorder"
             Background="{DynamicResource OverlayWindowBackgroundBrush}"
-            BorderBrush="{DynamicResource OverlayAccentBorderBrush}"
-            BorderThickness="1.4"
-            CornerRadius="12"
-            Padding="4">
+            CornerRadius="14"
+            Padding="9,5,6,8">
         <Grid>
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto"/>
@@ -27,7 +27,7 @@
             <Grid x:Name="TitleBar"
                   Grid.Row="0"
                   MinHeight="28"
-                  Margin="0,0,0,4"
+                  Margin="0,0,0,2"
                   Background="Transparent"
                   MouseLeftButtonDown="TitleBar_MouseLeftButtonDown">
                 <Grid.ColumnDefinitions>
@@ -38,10 +38,9 @@
                 <TextBlock Grid.Column="0"
                            Text="보급품 탈환"
                            Foreground="{DynamicResource TextBrush}"
-                           FontSize="14"
-                           FontWeight="SemiBold"
-                           HorizontalAlignment="Center"
-                           TextAlignment="Center"
+                           FontSize="13"
+                           FontWeight="Bold"
+                           Margin="6,0,0,0"
                            VerticalAlignment="Center"/>
 
                 <Button x:Name="CloseButton"
@@ -53,22 +52,16 @@
                         Style="{StaticResource WindowCloseButtonStyle}"/>
             </Grid>
 
-            <Border Grid.Row="1"
-                    Background="Transparent"
-                    BorderBrush="{DynamicResource OverlayWindowBorderBrush}"
-                    BorderThickness="1"
-                    CornerRadius="4"
-                    Padding="4">
-                <ScrollViewer HorizontalScrollBarVisibility="Disabled"
-                              VerticalScrollBarVisibility="Auto"
-                              Background="Transparent">
-                    <Image x:Name="SupplyImage"
-                           Stretch="Uniform"
-                           HorizontalAlignment="Center"
-                           VerticalAlignment="Center"
-                           SnapsToDevicePixels="True"/>
-                </ScrollViewer>
-            </Border>
+            <ScrollViewer Grid.Row="1"
+                          HorizontalScrollBarVisibility="Disabled"
+                          VerticalScrollBarVisibility="Auto"
+                          Background="Transparent">
+                <Image x:Name="SupplyImage"
+                       Stretch="Uniform"
+                       HorizontalAlignment="Center"
+                       VerticalAlignment="Center"
+                       SnapsToDevicePixels="True"/>
+            </ScrollViewer>
         </Grid>
     </Border>
 </ov:OverlayWindowBase>

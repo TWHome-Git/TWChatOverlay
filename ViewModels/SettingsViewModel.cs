@@ -266,6 +266,83 @@ namespace TWChatOverlay.ViewModels
             }
         }
 
+        public string ToggleTimerHotKey
+        {
+            get => _settings.ToggleTimerHotKey;
+            set
+            {
+                if (_settings.ToggleTimerHotKey == value) return;
+                _settings.ToggleTimerHotKey = value;
+                OnPropertyChanged();
+            }
+        }
+
+        public string ToggleHuntRecordHotKey
+        {
+            get => _settings.ToggleHuntRecordHotKey;
+            set
+            {
+                if (_settings.ToggleHuntRecordHotKey == value) return;
+                _settings.ToggleHuntRecordHotKey = value;
+                OnPropertyChanged();
+            }
+        }
+
+        public string ToggleWeeklyStatsHotKey
+        {
+            get => _settings.ToggleWeeklyStatsHotKey;
+            set
+            {
+                if (_settings.ToggleWeeklyStatsHotKey == value) return;
+                _settings.ToggleWeeklyStatsHotKey = value;
+                OnPropertyChanged();
+            }
+        }
+
+        public string ToggleItemCalendarHotKey
+        {
+            get => _settings.ToggleItemCalendarHotKey;
+            set
+            {
+                if (_settings.ToggleItemCalendarHotKey == value) return;
+                _settings.ToggleItemCalendarHotKey = value;
+                OnPropertyChanged();
+            }
+        }
+
+        public string ToggleShoutLogHotKey
+        {
+            get => _settings.ToggleShoutLogHotKey;
+            set
+            {
+                if (_settings.ToggleShoutLogHotKey == value) return;
+                _settings.ToggleShoutLogHotKey = value;
+                OnPropertyChanged();
+            }
+        }
+
+        public string ToggleMemoHotKey
+        {
+            get => _settings.ToggleMemoHotKey;
+            set
+            {
+                if (_settings.ToggleMemoHotKey == value) return;
+                _settings.ToggleMemoHotKey = value;
+                OnPropertyChanged();
+            }
+        }
+
+        public string OpenWebDbHotKey
+        {
+            get => _settings.OpenWebDbHotKey;
+            set
+            {
+                if (_settings.OpenWebDbHotKey == value) return;
+                _settings.OpenWebDbHotKey = value;
+                OnPropertyChanged();
+            }
+        }
+
         public bool Clone1Enabled
         {
             get => _settings.ChatCloneWindow1IsOpen;
@@ -611,13 +688,13 @@ namespace TWChatOverlay.ViewModels
                 var result = await AppServices.Get<IUpdateService>().CheckForUpdateAsync(forceInstallLatest: true, showNoUpdateMessage: true);
                 if (result == UpdateCheckResult.Failed)
                 {
-                    MessageBox.Show("업데이트 확인/적용 중 오류가 발생했습니다.", "수동 업데이트", MessageBoxButton.OK, MessageBoxImage.Warning);
+                    DialogService.Show("업데이트 확인/적용 중 오류가 발생했습니다.", "수동 업데이트", MessageBoxButton.OK, MessageBoxImage.Warning);
                 }
             }
             catch (Exception ex)
             {
                 AppLogger.Warn("Manual update failed.", ex);
-                MessageBox.Show("수동 업데이트 중 오류가 발생했습니다.", "수동 업데이트", MessageBoxButton.OK, MessageBoxImage.Warning);
+                DialogService.Show("수동 업데이트 중 오류가 발생했습니다.", "수동 업데이트", MessageBoxButton.OK, MessageBoxImage.Warning);
             }
             finally
             {
@@ -633,7 +710,7 @@ namespace TWChatOverlay.ViewModels
 
             if (_onManualLogReload == null)
             {
-                MessageBox.Show("로그 다시 읽기 기능을 사용할 수 없습니다.", "로그 다시 읽기", MessageBoxButton.OK, MessageBoxImage.Warning);
+                DialogService.Show("로그 다시 읽기 기능을 사용할 수 없습니다.", "로그 다시 읽기", MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }
 
@@ -643,13 +720,13 @@ namespace TWChatOverlay.ViewModels
                 bool success = await _onManualLogReload.Invoke();
                 if (!success)
                 {
-                    MessageBox.Show("로그 다시 읽기를 완료하지 못했습니다. 로그 경로 또는 초기화 상태를 확인해주세요.", "로그 다시 읽기", MessageBoxButton.OK, MessageBoxImage.Warning);
+                    DialogService.Show("로그 다시 읽기를 완료하지 못했습니다. 로그 경로 또는 초기화 상태를 확인해주세요.", "로그 다시 읽기", MessageBoxButton.OK, MessageBoxImage.Warning);
                 }
             }
             catch (Exception ex)
             {
                 AppLogger.Warn("Manual log reload failed.", ex);
-                MessageBox.Show("로그 다시 읽기 중 오류가 발생했습니다.", "로그 다시 읽기", MessageBoxButton.OK, MessageBoxImage.Warning);
+                DialogService.Show("로그 다시 읽기 중 오류가 발생했습니다.", "로그 다시 읽기", MessageBoxButton.OK, MessageBoxImage.Warning);
             }
             finally
             {

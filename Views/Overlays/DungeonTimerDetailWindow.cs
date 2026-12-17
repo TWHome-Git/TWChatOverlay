@@ -19,7 +19,7 @@ namespace TWChatOverlay.Views
     /// 던전 타이머 기록 추이 창. 타이머 창의 [자세히]로 연다. 열려 있는 동안 타이머 창에서 다른 던전을 고르면 따라 바뀐다.
     /// 세로축 = 클리어 시간, 가로축 = 첫 기록부터 지금까지의 기간. 점 하나가 한 주(월~일)의 평균이다.
     ///
-    /// 구성: 제목줄(그래프|표 전환) → 선택 칩(던전·난이도·구간) → 수치 타일 4개 → 카드 안의 그래프 또는 표.
+    /// 구성: 보스 그림과 던전 이름 → 수치 타일 4개 → 선택 알약(던전·난이도·구간·기준)과 그래프|표 전환 → 타일 안의 그래프 또는 표.
     ///
     /// 그리는 규칙:
     ///  - 한 번에 한 계열만 보여 준다 → 범례가 없고 색은 민트 하나. 면 채움은 같은 색의 옅은 물결(위 18% → 아래 0%).
@@ -35,11 +35,11 @@ namespace TWChatOverlay.Views
 
         private const double ContentWidth = 720;
         private const double ChartWidth = 692;   // 카드 안쪽 (좌우 14 여백)
-        private const double ChartHeight = 290;
+        private const double ChartHeight = 320;
         private const double PlotLeft = 52, PlotRight = 20, PlotTop = 24, PlotBottom = 30;
         private const string WholeRunChoice = "전체";
 
-        private static readonly Color Mint = OverlayChrome.Mint;
+        private static Color Mint => OverlayChrome.Mint;
         private static readonly CultureInfo Korean = CultureInfo.GetCultureInfo("ko-KR");
 
         /// <summary>한 주(월요일 0시 ~ 일요일)의 집계.</summary>
@@ -82,9 +82,11 @@ namespace TWChatOverlay.Views
         private List<WeekPoint> _weeks = new();
         private int _loadVersion;
 
+        private readonly Image _bossImage;
         private readonly TextBlock _titleText;
+        private readonly TextBlock _subtitleText;
         private readonly StackPanel _viewSwitch;
-        private readonly StackPanel _filterPanel;
+        private readonly WrapPanel _filterPanel;
         private readonly UniformGrid _tiles;
         private readonly TextBlock _noteText;
         private readonly Canvas _chart;
@@ -158,32 +160,35 @@ namespace TWChatOverlay.Views
             UseLayoutRounding = true;
             SnapsToDevicePixels = true;
 
-            // ── 제목줄 ──
-            _titleText = OverlayChrome.MakeTitle(string.Empty);
-            var closeButton = OverlayChrome.MakeCloseButton(() => Close(), new Thickness(8, 0, 0, 0));
-            closeButton.VerticalAlignment = VerticalAlignment.Center;
-            _viewSwitch = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
-            var header = OverlayChrome.MakeHeader(_titleText, new Thickness(0, 0, 0, 10), closeButton, _viewSwitch);
-            // 제목 줄을 잡고 옮긴다 (잠금과 무관). 그래프 영역은 마우스 올림에 쓰므로 제외.
-            header.MouseLeftButtonDown += (_, e) => TryBeginDrag(e);
+            _titleText = new TextBlock();
+            _subtitleText = new TextBlock();
+            _bossImage = new Image { Height = 46, Stretch = Stretch.Uniform, Margin = new Thickness(0, 0, 14, 0), VerticalAlignment = VerticalAlignment.Center };
+            RenderOptions.SetBitmapScalingMode(_bossImage, BitmapScalingMode.HighQuality);
 
-            // ── 선택 칩: 아래의 타일·그래프·표가 모두 이 선택을 따른다 ──
-            _filterPanel = new StackPanel { Margin = new Thickness(0, 0, 0, 8) };
+            // ── 선택 알약: 타일·그래프·표가 모두 이 선택을 따른다 ──
+            _filterPanel = new WrapPanel();
+            _viewSwitch = new StackPanel { Orientation = Orientation.Horizontal };
+            Border viewTile = OverlayTiles.MakeTile(_viewSwitch, new Thickness(3));
+            viewTile.VerticalAlignment = VerticalAlignment.Top;
+            var filterRow = new DockPanel { Margin = new Thickness(0, 0, 0, 2) };
+            DockPanel.SetDock(viewTile, Dock.Right);
+            filterRow.Children.Add(viewTile);
+            filterRow.Children.Add(_filterPanel);
 
             // ── 수치 타일 ──
-            _tiles = new UniformGrid { Columns = 4, Margin = new Thickness(-4, 0, -4, 8) };
+            _tiles = new UniformGrid { Columns = 4, Margin = new Thickness(-OverlayTiles.Gap / 2, 0, -OverlayTiles.Gap / 2, OverlayTiles.Gap) };
 
             _noteText = new TextBlock { FontSize = 11, Margin = new Thickness(2, 0, 0, 8), TextWrapping = TextWrapping.Wrap, Visibility = Visibility.Collapsed };
             _noteText.SetResourceReference(TextBlock.ForegroundProperty, "OverlayHintTextBrush");
 
-            // ── 그래프 카드 ──
+            // ── 그래프 타일 ──
             _chart = new Canvas { Width = ChartWidth, Height = ChartHeight, ClipToBounds = true, Background = Brushes.Transparent };
             _chart.MouseMove += (_, e) => ShowHoverAt(e.GetPosition(_chart).X);
             _chart.MouseLeave += (_, _) => HideHover();
             _chart.MouseLeftButtonUp += (_, e) => DrillIntoWeekAt(e.GetPosition(_chart).X);
-            _chartCard = MakeCard(_chart, new Thickness(14, 10, 14, 8));
+            _chartCard = OverlayTiles.MakeTile(_chart, new Thickness(14, 10, 14, 8));
 
-            // ── 표 카드 ──
+            // ── 표 타일 ──
             _tableRows = new StackPanel();
             var tableScroll = new ScrollViewer
             {
@@ -192,17 +197,27 @@ namespace TWChatOverlay.Views
                 VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
                 Content = _tableRows,
             };
-            _tableCard = MakeCard(tableScroll, new Thickness(14, 10, 14, 8));
+            tableScroll.SetResourceReference(StyleProperty, "OverlayPanelScrollStyle");
+            tableScroll.Padding = new Thickness(0);
+            _tableCard = OverlayTiles.MakeTile(tableScroll, new Thickness(14, 10, 14, 8));
 
             var body = new StackPanel { Width = ContentWidth };
-            body.Children.Add(header);
-            body.Children.Add(_filterPanel);
+            body.Children.Add(OverlayTiles.MakeHeader(_titleText, _subtitleText, () => Close(), _bossImage));
             body.Children.Add(_tiles);
             body.Children.Add(_noteText);
+            body.Children.Add(filterRow);
             body.Children.Add(_chartCard);
             body.Children.Add(_tableCard);
 
-            Content = OverlayChrome.MakeRootBorder(body, new Thickness(18, 14, 18, 16));
+            Border panel = OverlayTiles.MakeWindow(body, new Thickness(14, 12, 14, 14));
+            // 창 어디를 잡아도 옮길 수 있다. 그래프는 마우스 올림에, 버튼 · 스크롤은 누르는 데 쓰므로 제외
+            panel.MouseLeftButtonDown += (_, e) =>
+            {
+                var source = e.OriginalSource as DependencyObject;
+                if (!OverlayChrome.IsOnInteractiveControl(source) && !OverlayChrome.FindAncestor(source, d => ReferenceEquals(d, _chart)))
+                    TryBeginDrag(e);
+            };
+            Content = panel;
 
             // 저장된 자리가 있으면 거기서 열고(Manual), 없으면 화면 가운데(CenterScreen)
             ApplyStoredBounds();
@@ -211,9 +226,11 @@ namespace TWChatOverlay.Views
             _reloadTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(600) };
             _reloadTimer.Tick += (_, _) => { _reloadTimer.Stop(); _ = ReloadAsync(); };
             _service.ArchiveChanged += OnArchiveChanged;
+            ThemeService.Changed += RenderAll; // 그래프는 색을 꺼내 그리므로 테마가 바뀌면 다시 그린다
             Closed += (_, _) =>
             {
                 _service.ArchiveChanged -= OnArchiveChanged;
+                ThemeService.Changed -= RenderAll;
                 _reloadTimer.Stop();
                 if (ReferenceEquals(_instance, this))
                     _instance = null;
@@ -371,7 +388,7 @@ namespace TWChatOverlay.Views
                 _expandedWeek = null;
         }
 
-        // ===== 선택 칩 =====
+        // ===== 선택 알약 =====
 
         private void BuildFilters()
         {
@@ -411,55 +428,16 @@ namespace TWChatOverlay.Views
 
         private FrameworkElement BuildChipRow(string label, IReadOnlyList<string> options, string selected, Action<string> onSelect)
         {
-            var row = new WrapPanel { Margin = new Thickness(0, 0, 0, 5) };
-            var caption = new TextBlock { Text = label, FontSize = 11, Width = 46, VerticalAlignment = VerticalAlignment.Center };
-            caption.SetResourceReference(TextBlock.ForegroundProperty, "OverlayHintTextBrush");
+            var row = new StackPanel { Orientation = Orientation.Horizontal };
+            TextBlock caption = OverlayTiles.MakeText(label, 12, "OverlayHintTextBrush");
+            caption.Margin = new Thickness(9, 0, 7, 0);
             row.Children.Add(caption);
-
             foreach (string option in options)
-            {
-                string captured = option;
-                row.Children.Add(MakeChip(string.IsNullOrEmpty(option) ? "기본" : option, option == selected, () => onSelect(captured), new Thickness(0, 0, 5, 3)));
-            }
-            return row;
-        }
+                row.Children.Add(OverlayTiles.MakeChoice(string.IsNullOrEmpty(option) ? "기본" : option, option == selected, () => onSelect(option)));
 
-        /// <summary>
-        /// 알약 모양 선택 칩. 선택된 칩은 민트 물결 배경 + 민트 테두리로, 나머지는 테두리만.
-        /// 글자는 어느 쪽이든 글자 색(선택=본문, 비선택=흐림)이다.
-        /// </summary>
-        private Border MakeChip(string text, bool selected, Action onClick, Thickness margin)
-        {
-            var label = new TextBlock { Text = text, FontSize = 12, FontWeight = selected ? FontWeights.SemiBold : FontWeights.Normal, VerticalAlignment = VerticalAlignment.Center };
-            label.SetResourceReference(TextBlock.ForegroundProperty, selected ? "TextBrush" : "OverlayMutedTextBrush");
-
-            var chip = new Border
-            {
-                Child = label,
-                Height = 24,
-                CornerRadius = new CornerRadius(12),
-                Padding = new Thickness(11, 0, 11, 1),
-                Margin = margin,
-                BorderThickness = new Thickness(1),
-                Cursor = Cursors.Hand,
-                SnapsToDevicePixels = true,
-            };
-            if (selected)
-            {
-                chip.SetResourceReference(Border.BackgroundProperty, "OverlayTabSelectedBrush");
-                chip.SetResourceReference(Border.BorderBrushProperty, "OverlayTabSelectedBorderBrush");
-            }
-            else
-            {
-                chip.Background = Brushes.Transparent;
-                chip.SetResourceReference(Border.BorderBrushProperty, "ControlBorderBrush");
-                chip.MouseEnter += (_, _) => chip.SetResourceReference(Border.BackgroundProperty, "OverlayTabHoverBrush");
-                chip.MouseLeave += (_, _) => chip.Background = Brushes.Transparent;
-            }
-            chip.MouseLeftButtonUp += (_, e) => { e.Handled = true; onClick(); };
-            // 칩 위에서 눌러도 창이 끌리지 않게
-            chip.MouseLeftButtonDown += (_, e) => e.Handled = true;
-            return chip;
+            Border tile = OverlayTiles.MakeTile(row, new Thickness(3));
+            tile.Margin = new Thickness(0, 0, OverlayTiles.Gap, 6);
+            return tile;
         }
 
         // ===== 그리기 =====
@@ -467,8 +445,8 @@ namespace TWChatOverlay.Views
         private void ApplyViewMode()
         {
             _viewSwitch.Children.Clear();
-            _viewSwitch.Children.Add(MakeChip("그래프", !_showTable, () => { _showTable = false; ApplyViewMode(); }, new Thickness(0, 0, 4, 0)));
-            _viewSwitch.Children.Add(MakeChip("표", _showTable, () => { _showTable = true; ApplyViewMode(); }, new Thickness(0)));
+            _viewSwitch.Children.Add(OverlayTiles.MakeChoice("그래프", !_showTable, () => { _showTable = false; ApplyViewMode(); }));
+            _viewSwitch.Children.Add(OverlayTiles.MakeChoice("표", _showTable, () => { _showTable = true; ApplyViewMode(); }));
 
             _chartCard.Visibility = _showTable ? Visibility.Collapsed : Visibility.Visible;
             _tableCard.Visibility = _showTable ? Visibility.Visible : Visibility.Collapsed;
@@ -476,16 +454,22 @@ namespace TWChatOverlay.Views
 
         private void RenderAll()
         {
-            string what = _segment == WholeRunChoice ? string.Empty : $" · {_segment}";
+            string what = _segment == WholeRunChoice ? string.Empty : $"{_segment} · ";
             string diff = string.IsNullOrEmpty(_difficulty) ? string.Empty : $" ({_difficulty})";
-            // 한 주를 파고든 그래프를 보는 중이면 그 주를 제목에 적는다 (표 보기는 전체 목록 그대로라 평소 제목)
+            // 한 주를 파고든 그래프를 보는 중이면 그 주를 부제에 적는다 (표 보기는 전체 목록 그대로라 평소 부제)
             WeekPoint? drilled = _expandedWeek.HasValue && !_showTable
                 ? _weeks.FirstOrDefault(w => w.WeekStart == _expandedWeek.Value)
                 : null;
 
-            _titleText.Text = drilled != null
-                ? $"{_def.Name}{diff}{what} · {FormatWeek(drilled)} 판별 기록"
-                : $"{_def.Name}{diff}{what} 주간 {(_useBest ? "최고 기록" : "평균")} 추이";
+            _titleText.Text = $"{_def.Name}{diff} 기록";
+            _subtitleText.Text = drilled != null
+                ? $"{what}{FormatWeek(drilled)} 판별 기록"
+                : $"{what}주간 {(_useBest ? "최고 기록" : "평균")} 추이";
+
+            ImageSource? picture = ContentImageCatalog.GetTrimmed(_def.Name)
+                ?? ContentImageCatalog.GetTrimmed(_service.Groups.First(g => g.Key == _groupKey).Name);
+            _bossImage.Source = picture;
+            _bossImage.Visibility = picture != null ? Visibility.Visible : Visibility.Collapsed;
 
             RenderTiles();
             RenderChart();
@@ -507,26 +491,27 @@ namespace TWChatOverlay.Views
             _tiles.Children.Clear();
             if (_runs.Count == 0)
             {
-                _tiles.Children.Add(MakeTile("기록", "0판", "아직 기록이 없습니다", accent: false));
-                _tiles.Children.Add(MakeTile("Best", "-", string.Empty, accent: false));
-                _tiles.Children.Add(MakeTile("전체 평균", "-", string.Empty, accent: false));
-                _tiles.Children.Add(MakeTile("최근 주 평균", "-", string.Empty, accent: false));
+                AddTile("Best", "-", string.Empty, filled: true);
+                AddTile("최근 주 평균", "-", string.Empty);
+                AddTile("전체 평균", "-", string.Empty);
+                AddTile("기록", "0판", "아직 기록이 없습니다");
                 return;
             }
 
             var best = _runs.MinBy(r => r.Seconds);
             WeekPoint latest = _weeks[^1];
-            _tiles.Children.Add(MakeTile("기록", $"{_runs.Count:N0}판", $"{_weeks.Count:N0}주 · {_runs[0].At:yyyy.M.d}부터", accent: false));
-            _tiles.Children.Add(MakeTile("Best", FormatDuration(best.Seconds), best.At.ToString("yyyy.M.d (ddd)", Korean), accent: true));
-            _tiles.Children.Add(MakeTile("전체 평균", FormatDuration(_runs.Average(r => r.Seconds)), "모든 판", accent: false));
-            _tiles.Children.Add(MakeTile("최근 주 평균", FormatDuration(latest.Average), $"{latest.WeekStart:M.d} ~ {latest.WeekEnd:M.d} · {latest.Count}판", accent: false));
+            AddTile("Best", FormatDuration(best.Seconds), best.At.ToString("yyyy.M.d (ddd)", Korean), filled: true);
+            AddTile("최근 주 평균", FormatDuration(latest.Average), $"{latest.WeekStart:M.d} ~ {latest.WeekEnd:M.d} · {latest.Count}판");
+            AddTile("전체 평균", FormatDuration(_runs.Average(r => r.Seconds)), "모든 판");
+            AddTile("기록", $"{_runs.Count:N0}판", $"{_weeks.Count:N0}주 · {_runs[0].At:yyyy.M.d}부터");
         }
 
-        /// <summary>수치 타일 (공용 크롬). 이 창은 값 글자를 21로 조금 크게 쓴다.</summary>
-        private static FrameworkElement MakeTile(string label, string value, string sub, bool accent)
-            => OverlayChrome.MakeTile(label, value, sub, accent, valueFontSize: 21);
-
-        private static Border MakeCard(UIElement child, Thickness padding) => OverlayChrome.MakeCard(child, padding);
+        private void AddTile(string label, string value, string sub, bool filled = false)
+        {
+            Border tile = OverlayTiles.MakeValueTile(label, value, sub, filled);
+            tile.Margin = new Thickness(OverlayTiles.Gap / 2, 0, OverlayTiles.Gap / 2, 0);
+            _tiles.Children.Add(tile);
+        }
 
         /// <summary>그래프에서 누른 자리와 가장 가까운 주로 파고든다. 이미 파고든 상태면 아무것도 하지 않는다 (되돌리기는 왼쪽 위 알약).</summary>
         private void DrillIntoWeekAt(double pointerX)
@@ -568,12 +553,11 @@ namespace TWChatOverlay.Views
                 _expandedWeek = null; // 그 사이 없어진 주
             }
 
-            Brush gridBrush = ResourceBrush("ControlBorderBrush", Color.FromRgb(0x2E, 0x38, 0x33));
-            Brush hintBrush = ResourceBrush("OverlayHintTextBrush", Color.FromRgb(0x77, 0x80, 0x7B));
-            Brush mutedBrush = ResourceBrush("OverlayMutedTextBrush", Color.FromRgb(0x8C, 0x91, 0x97));
-            Brush textBrush = ResourceBrush("TextBrush", Colors.White);
-            Color surface = (ResourceBrush("OverlayCardBackgroundBrush", Color.FromRgb(0x16, 0x1D, 0x1A)) as SolidColorBrush)?.Color
-                            ?? Color.FromRgb(0x16, 0x1D, 0x1A);
+            Brush gridBrush = ResourceBrush("ControlBorderBrush");
+            Brush hintBrush = ResourceBrush("OverlayHintTextBrush");
+            Brush mutedBrush = ResourceBrush("OverlayMutedTextBrush");
+            Brush textBrush = ResourceBrush("TextBrush");
+            Color surface = ThemeBrushes.GetColor("OverlayTileBackgroundBrush");
             var surfaceBrush = new SolidColorBrush(Color.FromRgb(surface.R, surface.G, surface.B));
             var seriesBrush = new SolidColorBrush(Mint);
 
@@ -728,7 +712,7 @@ namespace TWChatOverlay.Views
                 CornerRadius = new CornerRadius(6),
                 BorderThickness = new Thickness(1),
                 BorderBrush = gridBrush,
-                Background = ResourceBrush("OverlaySurfaceAltBackgroundBrush", Color.FromRgb(0x1A, 0x23, 0x20)),
+                Background = ResourceBrush("OverlaySurfaceAltBackgroundBrush"),
                 Visibility = Visibility.Collapsed,
                 IsHitTestVisible = false,
             };
@@ -739,12 +723,11 @@ namespace TWChatOverlay.Views
 
         private void RenderWeekChart(WeekPoint week)
         {
-            Brush gridBrush = ResourceBrush("ControlBorderBrush", Color.FromRgb(0x2E, 0x38, 0x33));
-            Brush hintBrush = ResourceBrush("OverlayHintTextBrush", Color.FromRgb(0x77, 0x80, 0x7B));
-            Brush mutedBrush = ResourceBrush("OverlayMutedTextBrush", Color.FromRgb(0x8C, 0x91, 0x97));
-            Brush textBrush = ResourceBrush("TextBrush", Colors.White);
-            Color surface = (ResourceBrush("OverlayCardBackgroundBrush", Color.FromRgb(0x16, 0x1D, 0x1A)) as SolidColorBrush)?.Color
-                            ?? Color.FromRgb(0x16, 0x1D, 0x1A);
+            Brush gridBrush = ResourceBrush("ControlBorderBrush");
+            Brush hintBrush = ResourceBrush("OverlayHintTextBrush");
+            Brush mutedBrush = ResourceBrush("OverlayMutedTextBrush");
+            Brush textBrush = ResourceBrush("TextBrush");
+            Color surface = ThemeBrushes.GetColor("OverlayTileBackgroundBrush");
             var surfaceBrush = new SolidColorBrush(Color.FromRgb(surface.R, surface.G, surface.B));
             var seriesBrush = new SolidColorBrush(Mint);
 
@@ -903,7 +886,7 @@ namespace TWChatOverlay.Views
                 CornerRadius = new CornerRadius(6),
                 BorderThickness = new Thickness(1),
                 BorderBrush = gridBrush,
-                Background = ResourceBrush("OverlaySurfaceAltBackgroundBrush", Color.FromRgb(0x1A, 0x23, 0x20)),
+                Background = ResourceBrush("OverlaySurfaceAltBackgroundBrush"),
                 Visibility = Visibility.Collapsed,
                 IsHitTestVisible = false,
             };
@@ -913,20 +896,9 @@ namespace TWChatOverlay.Views
         /// <summary>파고든 상태에서 전체 주로 돌아가는 알약. 그래프 왼쪽 위에 둔다.</summary>
         private void AddBackPill()
         {
-            var text = new TextBlock { Text = "◀ 전체 주", FontSize = 11, FontWeight = FontWeights.SemiBold };
-            text.SetResourceReference(TextBlock.ForegroundProperty, "TextBrush");
-            var pill = new Border
-            {
-                Child = text,
-                CornerRadius = new CornerRadius(9),
-                Padding = new Thickness(9, 2, 9, 3),
-                BorderThickness = new Thickness(1),
-                Cursor = Cursors.Hand,
-                ToolTip = "전체 주 추이로 돌아가기",
-            };
-            pill.SetResourceReference(Border.BackgroundProperty, "OverlayTabSelectedBrush");
-            pill.SetResourceReference(Border.BorderBrushProperty, "OverlayTabSelectedBorderBrush");
-            pill.MouseLeftButtonUp += (_, e) => { e.Handled = true; LeaveWeekDrill(); };
+            Button pill = OverlayTiles.MakeChoice("◀ 전체 주", selected: true, LeaveWeekDrill);
+            pill.Height = 22;
+            pill.ToolTip = "전체 주 추이로 돌아가기";
             Canvas.SetLeft(pill, PlotLeft);
             Canvas.SetTop(pill, 0);
             _chart.Children.Add(pill);
@@ -1192,7 +1164,7 @@ namespace TWChatOverlay.Views
                 }
             }
 
-            var box = new Border { Child = panel, CornerRadius = new CornerRadius(5), Margin = new Thickness(8, 0, 8, 2) };
+            var box = new Border { Child = panel, CornerRadius = new CornerRadius(8), Margin = new Thickness(8, 0, 8, 2) };
             box.SetResourceReference(Border.BackgroundProperty, "OverlaySurfaceAltBackgroundBrush");
             return box;
         }
@@ -1254,11 +1226,8 @@ namespace TWChatOverlay.Views
             weekPanel.Children.Add(weekText);
             if (isFastest)
             {
-                var pillText = new TextBlock { Text = "가장 빠름", FontSize = 10 };
-                pillText.SetResourceReference(TextBlock.ForegroundProperty, "TextBrush");
-                var pill = new Border { Child = pillText, CornerRadius = new CornerRadius(8), Padding = new Thickness(6, 0, 6, 1), Margin = new Thickness(7, 0, 0, 0), BorderThickness = new Thickness(1), VerticalAlignment = VerticalAlignment.Center };
-                pill.SetResourceReference(Border.BackgroundProperty, "OverlayTabSelectedBrush");
-                pill.SetResourceReference(Border.BorderBrushProperty, "OverlayTabSelectedBorderBrush");
+                Border pill = OverlayTiles.MakePill("가장 빠름", 10, "OverlayAccentTextBrush", "OverlayTileBestBackgroundBrush");
+                pill.Margin = new Thickness(7, 0, 0, 0);
                 weekPanel.Children.Add(pill);
             }
             Grid.SetColumn(weekPanel, 0);
@@ -1306,7 +1275,7 @@ namespace TWChatOverlay.Views
             Grid.SetColumn(bestPanel, 3);
             grid.Children.Add(bestPanel);
 
-            var row = new Border { Child = grid, CornerRadius = new CornerRadius(5), Padding = new Thickness(8, 5, 8, 6), Background = Brushes.Transparent };
+            var row = new Border { Child = grid, CornerRadius = new CornerRadius(8), Padding = new Thickness(8, 5, 8, 6), Background = Brushes.Transparent };
             if (striped)
             {
                 row.SetResourceReference(Border.BackgroundProperty, "OverlaySurfaceAltBackgroundBrush");
@@ -1332,8 +1301,8 @@ namespace TWChatOverlay.Views
 
         // ===== 도우미 =====
 
-        private Brush ResourceBrush(string key, Color fallback)
-            => TryFindResource(key) as Brush ?? new SolidColorBrush(fallback);
+        private Brush ResourceBrush(string key)
+            => TryFindResource(key) as Brush ?? Brushes.Gray;
 
         /// <summary>"2026.9.14(월) ~ 9.20(일)"</summary>
         private static string FormatWeek(WeekPoint week)

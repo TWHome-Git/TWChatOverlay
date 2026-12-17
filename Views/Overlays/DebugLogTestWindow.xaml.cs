@@ -101,7 +101,7 @@ namespace TWChatOverlay.Views
             string rawText = DebugLogInputTextBox?.Text?.Trim() ?? string.Empty;
             if (string.IsNullOrWhiteSpace(rawText))
             {
-                MessageBox.Show("테스트할 로그 텍스트를 입력해주세요.", "입력 필요", MessageBoxButton.OK, MessageBoxImage.Information);
+                Services.DialogService.Show("테스트할 로그 텍스트를 입력해주세요.", "입력 필요", MessageBoxButton.OK, MessageBoxImage.Information);
                 return;
             }
 
@@ -176,7 +176,7 @@ namespace TWChatOverlay.Views
         {
             if (Application.Current == null)
             {
-                MessageBox.Show("애플리케이션을 찾을 수 없어 테스트 로그를 주입하지 못했습니다.", "주입 실패", MessageBoxButton.OK, MessageBoxImage.Warning);
+                Services.DialogService.Show("애플리케이션을 찾을 수 없어 테스트 로그를 주입하지 못했습니다.", "주입 실패", MessageBoxButton.OK, MessageBoxImage.Warning);
                 return false;
             }
 
@@ -192,7 +192,7 @@ namespace TWChatOverlay.Views
 
             if (mainWindow == null)
             {
-                MessageBox.Show("메인 윈도우를 찾을 수 없어 테스트 로그를 주입하지 못했습니다.", "주입 실패", MessageBoxButton.OK, MessageBoxImage.Warning);
+                Services.DialogService.Show("메인 윈도우를 찾을 수 없어 테스트 로그를 주입하지 못했습니다.", "주입 실패", MessageBoxButton.OK, MessageBoxImage.Warning);
                 return false;
             }
 
@@ -203,7 +203,7 @@ namespace TWChatOverlay.Views
 
             if (lines.Length == 0)
             {
-                MessageBox.Show("테스트할 로그 텍스트를 입력해주세요.", "입력 필요", MessageBoxButton.OK, MessageBoxImage.Information);
+                Services.DialogService.Show("테스트할 로그 텍스트를 입력해주세요.", "입력 필요", MessageBoxButton.OK, MessageBoxImage.Information);
                 return false;
             }
 

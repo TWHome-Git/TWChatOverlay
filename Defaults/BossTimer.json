@@ -1,5 +1,5 @@
 {
-  "version": 16,
+  "version": 17,
   "holidays": ["2026-09-24", "2026-09-25"],
   "bosses": [
     {
@@ -60,18 +60,6 @@
       }
     },
     {
-      "id": "event",
-      "name": "이벤트",
-      "category": "event",
-      "enabledByDefault": false,
-      "schedule": {
-        "type": "hourly",
-        "minute": 40,
-        "minutes": [10, 40],
-        "until": "2026-12-17T12:00"
-      }
-    },
-    {
       "id": "Snowslide",
       "name": "진격의 눈사태 (엘티보)",
       "category": "event",
@@ -81,8 +69,7 @@
       "schedule": {
         "type": "hourly",
         "minute": 10,
-        "minutes": [10, 40],
-        "from": "2026-12-17T12:00"
+        "minutes": [10, 40]
       }
     },
     {
@@ -95,8 +82,7 @@
       "schedule": {
         "type": "hourly",
         "minute": 15,
-        "minutes": [15, 45],
-        "from": "2026-12-17T12:00"
+        "minutes": [15, 45]
       }
     }
   ]

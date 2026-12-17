@@ -28,12 +28,16 @@ namespace TWChatOverlay.Views
 
         public ToastWindowBase()
         {
+            TWChatOverlay.Services.DarkScope.SetIsOn(this, StaysDark);
             _lifetimeTimer.Tick += (_, _) =>
             {
                 _lifetimeTimer.Stop();
                 OnAutoCloseElapsed();
             };
         }
+
+        /// <summary>밝은 테마에서도 어두운 바탕으로 둘지. 게임 위에 잠깐 뜨는 글이라 기본은 그렇다. 생성자가 부르므로 상수만 돌려준다.</summary>
+        protected virtual bool StaysDark => true;
 
         protected override bool PersistBoundsOnChange => false;
         protected override bool PersistBoundsOnClose => false;

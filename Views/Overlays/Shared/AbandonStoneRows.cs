@@ -15,7 +15,7 @@ namespace TWChatOverlay.Views
 
     /// <summary>
     /// 어밴던로드 마정석 5행(하·중·상·최상·누에게 빼앗긴)을 채우는 공용 조각.
-    /// 어밴던로드 통계창(주간 스냅샷·실시간 값)과 아이템 달력(월간)이 같은 모양으로 채운다.
+    /// 주간 통계 창의 어밴던로드 탭(주간 스냅샷·실시간 값)과 아이템 달력(월간)이 같은 모양으로 채운다.
     /// </summary>
     public static class AbandonStoneRows
     {

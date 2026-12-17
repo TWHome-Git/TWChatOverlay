@@ -8,19 +8,13 @@ using TWChatOverlay.Services;
 namespace TWChatOverlay.Views
 {
     /// <summary>
-    /// 설정 [?] 버튼용 도움말 창. 다크/민트 스타일(ConfirmDialogWindow와 동일 팔레트).
+    /// 설정 [?] 버튼용 도움말 창. 색은 ConfirmDialogWindow와 같은 공용 리소스를 쓴다.
     /// 싱글턴으로 재사용되며, 다른 항목의 [?]를 누르면 내용만 바뀐다.
     /// 내용은 <see cref="HelpTopics"/>에서 키로 가져온다.
     /// </summary>
     public sealed class HelpWindow : Window
     {
         private static HelpWindow? _instance;
-
-        private static readonly Color PanelBg = Color.FromRgb(0x10, 0x16, 0x14);
-        private static readonly Color BorderCol = Color.FromRgb(0x2A, 0x33, 0x2E);
-        private static readonly Color TextCol = Color.FromRgb(0xE8, 0xEA, 0xE9);
-        private static readonly Color SubTextCol = Color.FromRgb(0x8C, 0x91, 0x97);
-        private static readonly Color Mint = Color.FromRgb(0x0C, 0xD2, 0x9D);
 
         private readonly TextBlock _titleText;
         private readonly TextBlock _bodyText;
@@ -41,18 +35,13 @@ namespace TWChatOverlay.Views
             SizeToContent = SizeToContent.Height;
             Width = 480;
             FontFamily = WindowFontService.ResolveCurrentFont();
+            WindowFontService.FollowHinting(this);
+            AltTabVisibility.Hide(this);
 
-            _titleText = new TextBlock
-            {
-                FontSize = 14,
-                FontWeight = FontWeights.Bold,
-                Foreground = new SolidColorBrush(Mint),
-                VerticalAlignment = VerticalAlignment.Center,
-            };
+            _titleText = OverlayChrome.MakePanelTitle(string.Empty);
 
             var closeButton = new Button
             {
-                Content = "X",
                 HorizontalAlignment = HorizontalAlignment.Right,
             };
             closeButton.SetResourceReference(StyleProperty, "WindowCloseButtonStyle");
@@ -82,10 +71,10 @@ namespace TWChatOverlay.Views
             _bodyText = new TextBlock
             {
                 FontSize = 12,
-                Foreground = new SolidColorBrush(TextCol),
                 TextWrapping = TextWrapping.Wrap,
                 LineHeight = 19,
             };
+            _bodyText.SetResourceReference(TextBlock.ForegroundProperty, "TextBrush");
 
             var bodyScroll = new ScrollViewer
             {
@@ -95,29 +84,20 @@ namespace TWChatOverlay.Views
                 HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
             };
 
-            var hint = new TextBlock
-            {
-                Text = "ESC 또는 [닫기]로 닫습니다",
-                FontSize = 10,
-                Foreground = new SolidColorBrush(SubTextCol),
-                Margin = new Thickness(0, 10, 0, 0),
-            };
-
             var root = new StackPanel();
             root.Children.Add(header);
             root.Children.Add(_frameImage);
             root.Children.Add(bodyScroll);
-            root.Children.Add(hint);
 
             var panel = new Border
             {
                 Padding = new Thickness(16, 12, 16, 12),
-                CornerRadius = new CornerRadius(6),
+                CornerRadius = new CornerRadius(OverlayChrome.PanelRadius),
                 BorderThickness = new Thickness(1),
-                Background = new SolidColorBrush(Color.FromArgb(0xF6, PanelBg.R, PanelBg.G, PanelBg.B)),
-                BorderBrush = new SolidColorBrush(BorderCol),
                 Child = root,
             };
+            panel.SetResourceReference(Border.BackgroundProperty, "PrimaryBackgroundBrush");
+            panel.SetResourceReference(Border.BorderBrushProperty, "ControlBorderBrush");
             Content = panel;
 
             // 패널 아무 곳이나 잡고 이동 가능

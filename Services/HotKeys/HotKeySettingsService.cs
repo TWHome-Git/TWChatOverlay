@@ -17,6 +17,13 @@ namespace TWChatOverlay.Services
             nameof(ChatSettings.ToggleSettingsHotKey),
             nameof(ChatSettings.ToggleTrayAllHotKey),
             nameof(ChatSettings.ToggleUnlockHotKey)
+            , nameof(ChatSettings.ToggleTimerHotKey)
+            , nameof(ChatSettings.ToggleHuntRecordHotKey)
+            , nameof(ChatSettings.ToggleWeeklyStatsHotKey)
+            , nameof(ChatSettings.ToggleItemCalendarHotKey)
+            , nameof(ChatSettings.ToggleShoutLogHotKey)
+            , nameof(ChatSettings.ToggleMemoHotKey)
+            , nameof(ChatSettings.OpenWebDbHotKey)
         };
 
         public static void ResolveConflict(ChatSettings settings, string targetPropertyName, string? hotKeyValue, Action<string>? onPropertyCleared)
@@ -82,6 +89,13 @@ namespace TWChatOverlay.Services
             nameof(ChatSettings.ToggleSettingsHotKey) => settings.ToggleSettingsHotKey,
             nameof(ChatSettings.ToggleTrayAllHotKey) => settings.ToggleTrayAllHotKey,
             nameof(ChatSettings.ToggleUnlockHotKey) => settings.ToggleUnlockHotKey,
+            nameof(ChatSettings.ToggleTimerHotKey) => settings.ToggleTimerHotKey,
+            nameof(ChatSettings.ToggleHuntRecordHotKey) => settings.ToggleHuntRecordHotKey,
+            nameof(ChatSettings.ToggleWeeklyStatsHotKey) => settings.ToggleWeeklyStatsHotKey,
+            nameof(ChatSettings.ToggleItemCalendarHotKey) => settings.ToggleItemCalendarHotKey,
+            nameof(ChatSettings.ToggleShoutLogHotKey) => settings.ToggleShoutLogHotKey,
+            nameof(ChatSettings.ToggleMemoHotKey) => settings.ToggleMemoHotKey,
+            nameof(ChatSettings.OpenWebDbHotKey) => settings.OpenWebDbHotKey,
             _ => string.Empty
         };
 
@@ -106,6 +120,27 @@ namespace TWChatOverlay.Services
                     break;
                 case nameof(ChatSettings.ToggleUnlockHotKey):
                     settings.ToggleUnlockHotKey = value;
+                    break;
+                case nameof(ChatSettings.ToggleTimerHotKey):
+                    settings.ToggleTimerHotKey = value;
+                    break;
+                case nameof(ChatSettings.ToggleHuntRecordHotKey):
+                    settings.ToggleHuntRecordHotKey = value;
+                    break;
+                case nameof(ChatSettings.ToggleWeeklyStatsHotKey):
+                    settings.ToggleWeeklyStatsHotKey = value;
+                    break;
+                case nameof(ChatSettings.ToggleItemCalendarHotKey):
+                    settings.ToggleItemCalendarHotKey = value;
+                    break;
+                case nameof(ChatSettings.ToggleShoutLogHotKey):
+                    settings.ToggleShoutLogHotKey = value;
+                    break;
+                case nameof(ChatSettings.ToggleMemoHotKey):
+                    settings.ToggleMemoHotKey = value;
+                    break;
+                case nameof(ChatSettings.OpenWebDbHotKey):
+                    settings.OpenWebDbHotKey = value;
                     break;
             }
         }

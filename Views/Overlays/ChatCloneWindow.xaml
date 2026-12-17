@@ -23,7 +23,7 @@
         <Border Background="Transparent" Padding="5">
             <Border x:Name="MainBorder"
                     TextElement.FontFamily="{Binding CurrentFont, RelativeSource={RelativeSource AncestorType=Window}}"
-                    Background="{DynamicResource OverlayWindowBackgroundBrush}"
+                    Background="{DynamicResource ChatBackgroundBrush}"
                     CornerRadius="10"
                     BorderThickness="1.5"
                     BorderBrush="{DynamicResource OverlayWindowBorderBrush}"
@@ -41,25 +41,22 @@
                     <!-- 탭은 채팅 영역 위에 겹쳐서 표시(오버레이). 숨겨지면 공간을 차지하지 않는다. -->
                     <Border x:Name="MainTabBackground"
                             Grid.Row="2"
-                            Height="42"
-                            VerticalAlignment="Top"
-                            Background="{DynamicResource OverlayHeaderBackgroundBrush}"
-                            CornerRadius="3,3,0,0"
+                            Style="{StaticResource ChatTabStripStyle}"
                             Panel.ZIndex="20"/>
 
-                    <Grid x:Name="MainTabPanel" Grid.Row="2" Height="42" VerticalAlignment="Top" Panel.ZIndex="21">
+                    <Grid x:Name="MainTabPanel" Grid.Row="2" Height="28" VerticalAlignment="Top" Margin="4,0,0,0" Panel.ZIndex="21">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*"/>
                             <ColumnDefinition Width="Auto"/>
                         </Grid.ColumnDefinitions>
 
-                        <UniformGrid Grid.Column="0" Columns="5">
+                        <StackPanel x:Name="TabButtons" Grid.Column="0" Orientation="Horizontal">
                             <RadioButton Content="일반" Style="{StaticResource TabButtonStyle}" IsChecked="True" Tag="General" Click="Tab_Click"/>
                             <RadioButton Content="팀" Style="{StaticResource TabButtonStyle}" Tag="Team" Click="Tab_Click"/>
                             <RadioButton Content="클럽" Style="{StaticResource TabButtonStyle}" Tag="Club" Click="Tab_Click"/>
                             <RadioButton Content="외치기" Style="{StaticResource TabButtonStyle}" Tag="Shout" Click="Tab_Click"/>
                             <RadioButton Content="시스템" Style="{StaticResource TabButtonStyle}" Tag="System" Click="Tab_Click"/>
-                        </UniformGrid>
+                        </StackPanel>
 
                         <Button Grid.Column="1"
                                 Content="X"

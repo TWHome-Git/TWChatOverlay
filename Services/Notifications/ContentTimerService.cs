@@ -60,7 +60,7 @@ namespace TWChatOverlay.Services
     /// <summary>타이머 창이 그릴 내용 전체. 서비스가 만들고 창은 그리기만 한다.</summary>
     public sealed class TimerView
     {
-        /// <summary>이 표가 보여주는 묶음 키 (창 왼쪽 목록에서 강조할 항목).</summary>
+        /// <summary>이 표가 보여주는 묶음 키 (창의 던전 목록에서 강조할 항목).</summary>
         public string GroupKey { get; init; } = string.Empty;
         public string Title { get; init; } = string.Empty;
         /// <summary>
@@ -2557,8 +2557,7 @@ namespace TWChatOverlay.Services
             }));
         }
 
-        /// <summary>창 왼쪽 목록에 보여줄 묶음들 (정의 순서: 아페티리아 → 어비스 → 신조 → 최후의 결전 → 토벌전 → 보스전).</summary>
-        /// <summary>창 왼쪽 목록과 &lt; &gt; 넘김 순서. 여기 없는 묶음은 정의 순서대로 뒤에 붙는다.</summary>
+        /// <summary>창의 던전 목록과 &lt; &gt; 넘김 순서. 여기 없는 묶음은 정의 순서대로 뒤에 붙는다.</summary>
         private static readonly string[] GroupOrder =
         {
             "shinjo", "abyss", "eclipse_raid", "eclipse_core", "eclipse_subjugation",
@@ -2570,28 +2569,6 @@ namespace TWChatOverlay.Services
             .Select(g => (Key: g.Key, Name: g.First().GroupName))
             .OrderBy(g => { int i = Array.IndexOf(GroupOrder, g.Key); return i < 0 ? int.MaxValue : i; })
             .ToList();
-
-        /// <summary>
-        /// 어느 던전을 보든 표에 놓일 수 있는 행 이름 전부. 창이 행 이름 열의 너비를 가장 긴 이름에 맞춰 고정하는 데 쓴다
-        /// (묶음 모드 행에는 진행도가 붙을 수 있으므로 자리를 미리 잡아 둔다).
-        /// </summary>
-        public IEnumerable<string> AllRowNames()
-        {
-            foreach (var group in RecordDefinitions.GroupBy(d => d.GroupKey))
-            {
-                DungeonDefinition[] members = group.ToArray();
-                if (members.Length == 1)
-                {
-                    foreach (SegmentDefinition segment in members[0].Segments)
-                        yield return segment.Name;
-                }
-                else
-                {
-                    foreach (DungeonDefinition member in members)
-                        yield return member.Name; // 진행도는 이름 아래 줄에 적으므로 너비에 들지 않는다
-                }
-            }
-        }
 
         /// <summary>창의 &lt; &gt; 버튼: 묶음을 앞뒤로 넘긴다. 자동 닫힘은 멈춘다.</summary>
         public void ShowNextGroup(int direction)
@@ -2629,7 +2606,7 @@ namespace TWChatOverlay.Services
             }));
         }
 
-        /// <summary>창 왼쪽 목록 클릭: 그 묶음으로 바로 간다. 자동 닫힘은 멈춘다.</summary>
+        /// <summary>창의 던전 목록 클릭: 그 묶음으로 바로 간다. 자동 닫힘은 멈춘다.</summary>
         public void ShowGroup(string groupKey)
         {
             Application.Current.Dispatcher.BeginInvoke(new Action(() =>

@@ -46,9 +46,33 @@ namespace TWChatOverlay.Services
                 return;
 
             window.FontFamily = ResolveCurrentFont();
+            UpdateHinting(window.FontFamily);
+            FollowHinting(window);
             // 잠금 해제 인스펙터에서 지정한 창별 투명도 복원
             UiLockService.ApplyStoredOpacity(window);
         }
+
+        private const string HintingResourceKey = "AppTextHintingMode";
+
+        /// <summary>
+        /// 앱 글꼴에 맞는 획 맞춤(힌팅)을 정한다. 쿠키런은 작은 크기에서 획을 픽셀에 맞추면 가로획이 사라져 끈다.
+        /// 다른 글꼴은 맞춰야 또렷하다(굴림 · 맑은 고딕은 끄면 흐려진다).
+        /// </summary>
+        public static void UpdateHinting(FontFamily font)
+        {
+            if (Application.Current is not Application app)
+                return;
+
+            TextHintingMode mode = font.Source.Contains("CookieRun", StringComparison.OrdinalIgnoreCase)
+                ? TextHintingMode.Animated
+                : TextHintingMode.Auto;
+            if (!Equals(app.TryFindResource(HintingResourceKey), mode))
+                app.Resources[HintingResourceKey] = mode;
+        }
+
+        /// <summary>창이나 펼침 상자가 앱 글꼴의 획 맞춤을 따르게 한다. 물려받는 속성이 아니라 창 · 상자마다 걸어야 한다.</summary>
+        public static void FollowHinting(FrameworkElement root)
+            => root.SetResourceReference(TextOptions.TextHintingModeProperty, HintingResourceKey);
 
         public static void Apply(FrameworkElement element)
         {

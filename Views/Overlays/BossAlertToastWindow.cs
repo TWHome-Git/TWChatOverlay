@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -23,8 +24,7 @@ namespace TWChatOverlay.Views
         private static readonly Dictionary<string, BossAlertToastWindow> Instances = new(StringComparer.Ordinal);
         private string _bossKey = string.Empty;
 
-        private static readonly SolidColorBrush DangerBrush = CreateFrozenBrush(Color.FromRgb(0xFF, 0x5A, 0x5A));
-
+        private readonly ToastCard _card;
         private readonly TextBlock _bodyText;
         /// <summary>문구 앞의 보스 이름 — 민트로 강조해 어느 보스인지 먼저 눈에 들어오게 한다.</summary>
         private string _bossName = string.Empty;
@@ -32,6 +32,8 @@ namespace TWChatOverlay.Views
         private DateTime _countdownOccurrence;
         private string _countdownBossName = string.Empty;
         private string? _lastCountdownText;
+        /// <summary>지금 폭을 맞춰 둔 문구 (숫자를 뺀 꼴).</summary>
+        private string? _reservedPhrase;
         private TimeSpan? _entryWindow;
         private ChatSettings? _settings;
         /// <summary>입장형 알림(자료의 wording: "entry")이면 '등장' 대신 '입장'으로 쓴다.</summary>
@@ -51,38 +53,22 @@ namespace TWChatOverlay.Views
             // 크기는 문구에 맞춰 잡힌다 (글자 크기는 잠금 해제 인스펙터에서). 카운트다운 숫자가 바뀔 때마다
             // 폭이 흔들리지 않게 흔한 문구("혼란한 대지 입장 가능 3분 59초")가 들어갈 만큼은 최소 폭으로 잡아 둔다.
             SizeToContent = SizeToContent.WidthAndHeight;
-            MinWidth = 280;
+            MinWidth = 320;
             UseLayoutRounding = true;
 
             _bodyText = new TextBlock
             {
                 FontSize = 18,
                 FontWeight = FontWeights.Bold,
-                TextAlignment = TextAlignment.Center,
                 TextTrimming = TextTrimming.CharacterEllipsis,
             };
-            _bodyText.SetResourceReference(TextBlock.ForegroundProperty, "TextBrush");
 
-            // 본문이 "아칸 등장 3분 전"처럼 이미 무엇인지 말하므로 "필드 보스" 제목은 두지 않는다
-            var stack = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
-            stack.Children.Add(_bodyText);
-
-            var rootGrid = new Grid();
-            rootGrid.Children.Add(stack);
-
-            var root = new Border
-            {
-                BorderThickness = new Thickness(1.2),
-                CornerRadius = new CornerRadius(8),
-                Padding = new Thickness(16, 9, 16, 10),
-                Child = rootGrid,
-            };
-            root.SetResourceReference(Border.BackgroundProperty, "OverlayWindowBackgroundBrush");
-            root.SetResourceReference(Border.BorderBrushProperty, "OverlayAccentBorderBrush");
-            Content = root;
+            _card = new ToastCard { Header = "필드 보스", Content = _bodyText };
+            Content = _card;
+            ApplyTone("TextBrush");
 
             // 잠금 해제 모드에서만 드래그로 이동 (크기는 설정에 저장, 위치는 알림 스택이 관리)
-            root.MouseLeftButtonDown += RootBorder_MouseLeftButtonDown;
+            _card.MouseLeftButtonDown += RootBorder_MouseLeftButtonDown;
 
             // 1초 간격 타이머는 UI가 잠깐 바쁘면 틱이 밀려 숫자가 2~3초씩 건너뛴다.
             // 200ms 간격 + Render 우선순위로 촘촘히 확인하되, 표시할 초가 바뀔 때만 텍스트를 갱신한다.
@@ -90,11 +76,12 @@ namespace TWChatOverlay.Views
             _countdownTimer.Tick += (_, _) => UpdateCountdownText();
         }
 
-        private static SolidColorBrush CreateFrozenBrush(Color color)
+        /// <summary>본문 색을 바꾼다. 위험(곧 등장) 색이면 왼쪽 띠도 함께 붉어진다.</summary>
+        private void ApplyTone(string textBrushKey)
         {
-            var brush = new SolidColorBrush(color);
-            brush.Freeze();
-            return brush;
+            _bodyText.SetResourceReference(TextBlock.ForegroundProperty, textBrushKey);
+            _card.SetResourceReference(Control.BorderBrushProperty,
+                textBrushKey == "OverlayDangerTextBrush" ? textBrushKey : "OverlayAccentBorderBrush");
         }
 
         /// <summary>
@@ -126,7 +113,7 @@ namespace TWChatOverlay.Views
                     {
                         _countdownTimer.Stop();
                         SetCountdownText($"{_countdownBossName} 입장 종료", highlightName: true);
-                        _bodyText.SetResourceReference(TextBlock.ForegroundProperty, "TextBrush");
+                        ApplyTone("TextBrush");
                         return;
                     }
 
@@ -135,13 +122,13 @@ namespace TWChatOverlay.Views
                         ? $"{entrySeconds / 60}분 {entrySeconds % 60:00}초"
                         : $"{entrySeconds}초";
                     if (SetCountdownText($"{_countdownBossName} 입장 가능 {entryText}", highlightName: false)) // 줄 전체가 민트
-                        _bodyText.SetResourceReference(TextBlock.ForegroundProperty, "OverlayTitleAccentTextBrush");
+                        ApplyTone("OverlayTitleAccentTextBrush");
                     return;
                 }
 
                 _countdownTimer.Stop();
                 SetCountdownText($"{_countdownBossName} {SpawnNowText}", highlightName: false); // 줄 전체가 붉은색
-                _bodyText.Foreground = DangerBrush;
+                ApplyTone("OverlayDangerTextBrush");
                 return;
             }
 
@@ -150,12 +137,12 @@ namespace TWChatOverlay.Views
             {
                 // 등장 임박: "곧 등장!" + 초 카운트다운 (5초 → 1초)
                 if (SetCountdownText($"{_countdownBossName} 곧 {SpawnWord}! {totalSeconds}초", highlightName: false))
-                    _bodyText.Foreground = DangerBrush;
+                    ApplyTone("OverlayDangerTextBrush");
             }
             else
             {
                 if (SetCountdownText($"{_countdownBossName} {SpawnWord} {totalSeconds}초 전", highlightName: true))
-                    _bodyText.SetResourceReference(TextBlock.ForegroundProperty, "TextBrush");
+                    ApplyTone("TextBrush");
             }
         }
 
@@ -166,8 +153,39 @@ namespace TWChatOverlay.Views
                 return false;
 
             _lastCountdownText = text;
+            ReserveCountdownWidth(text);
             SetBody(text, highlightName);
             return true;
+        }
+
+        /// <summary>
+        /// 가운데 놓인 본문이 초가 바뀔 때마다 좌우로 떨리지 않게, 문구가 바뀔 때 한 번 가장 넓은 숫자로 폭을 재어 잡아 둔다.
+        /// 잡아 둔 폭 안에서는 왼쪽부터 쓴다 (숫자 폭이 글자마다 다른 글꼴이 있다).
+        /// </summary>
+        private void ReserveCountdownWidth(string text)
+        {
+            string phrase = string.Concat(text.Where(static c => !char.IsAsciiDigit(c)));
+            if (string.Equals(_reservedPhrase, phrase, StringComparison.Ordinal))
+                return;
+
+            _reservedPhrase = phrase;
+            _bodyText.MinWidth = 0;
+            _bodyText.TextAlignment = TextAlignment.Left;
+            double width = 0;
+            for (char digit = '0'; digit <= '9'; digit++)
+            {
+                SetBody(string.Concat(text.Select(c => char.IsAsciiDigit(c) ? digit : c)), highlightName: false);
+                _bodyText.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+                width = Math.Max(width, _bodyText.DesiredSize.Width);
+            }
+            _bodyText.MinWidth = width;
+        }
+
+        private void ReleaseCountdownWidth()
+        {
+            _reservedPhrase = null;
+            _bodyText.MinWidth = 0;
+            _bodyText.ClearValue(TextBlock.TextAlignmentProperty);
         }
 
         /// <summary>
@@ -227,17 +245,19 @@ namespace TWChatOverlay.Views
             bool imminent = string.Equals(label, "5초 전", StringComparison.Ordinal);
             _entryWording = entryWording;
             _bossName = bossName ?? string.Empty;
+            ReleaseCountdownWidth();
             SetBody(imminent ? $"{bossName} 곧 {SpawnWord}!" : $"{bossName} {SpawnWord} {label}", highlightName: !imminent);
             if (imminent)
-                _bodyText.Foreground = DangerBrush;
+                ApplyTone("OverlayDangerTextBrush");
             else
-                _bodyText.SetResourceReference(TextBlock.ForegroundProperty, "TextBrush");
+                ApplyTone("TextBrush");
         }
 
         /// <summary>잠금 해제 인스펙터에서 폰트 크기 변경 시 즉시 반영.</summary>
         public void SetFontSize(double size)
         {
             _bodyText.FontSize = size;
+            ReleaseCountdownWidth();
         }
 
         /// <summary>

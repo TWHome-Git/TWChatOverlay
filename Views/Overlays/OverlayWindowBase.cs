@@ -47,8 +47,8 @@ namespace TWChatOverlay.Views
         /// <summary>앱 공통 폰트(Font 폴더 사용자 폰트)를 적용할지.</summary>
         protected virtual bool ApplyAppFont => true;
 
-        /// <summary>알트탭 목록에서 숨기는 툴윈도우 스타일을 줄지.</summary>
-        protected virtual bool UseToolWindowStyle => false;
+        /// <summary>알트탭 목록에서 숨기는 툴윈도우 스타일을 줄지. 기본은 작업 표시줄에 나오지 않는 창이면 준다.</summary>
+        protected virtual bool UseToolWindowStyle => !ShowInTaskbar;
 
         /// <summary>true면 잠금 해제 모드에서만 드래그·선택된다. 달력·메모처럼 항상 끌 수 있는 창은 false.</summary>
         protected virtual bool DragRequiresUnlock => true;
@@ -156,6 +156,8 @@ namespace TWChatOverlay.Views
                 SettingsHostZOrder.Register(this);
             if (ApplyAppFont)
                 WindowFontService.Apply(this);
+            else
+                WindowFontService.FollowHinting(this);
         }
 
         #endregion

@@ -3,7 +3,7 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         SizeToContent="WidthAndHeight"
-        MaxWidth="680"
+        MaxWidth="560"
         Topmost="True"
         ShowInTaskbar="False"
         ShowActivated="False"
@@ -14,20 +14,19 @@
         AllowsTransparency="True">
     <!-- 버프 타일(BuffTileTemplate)과 BooleanToVisibilityConverter는 Resources/Styles.xaml(앱 리소스)에 있다 -->
     <Border Background="{DynamicResource OverlayWindowBackgroundBrush}"
-            BorderBrush="{DynamicResource OverlayWindowBorderBrush}"
-            BorderThickness="1"
-            CornerRadius="8"
-            Padding="10,7"
+            CornerRadius="14"
+            Padding="9,6,5,6"
             MouseLeftButtonDown="RootBorder_MouseLeftButtonDown">
         <!-- 세로 배치 + 그룹별 WrapPanel: 가로 StackPanel은 폭 제한을 전달하지 않아
-             MaxWidth를 넘는 타일이 잘려 보이던 문제가 있었다. 레어/경험치 라벨로 분류 표시. -->
+             MaxWidth를 넘는 타일이 잘려 보이던 문제가 있었다. 묶음은 앞의 색 점으로 구분한다 (금색 = 레어, 하늘색 = 경험치). -->
         <StackPanel>
-            <StackPanel Visibility="{Binding HasRareBuffs, Converter={StaticResource BooleanToVisibilityConverter}}">
-                <TextBlock Text="레어"
-                           Foreground="{DynamicResource OverlayRareAccentBrush}"
-                           FontSize="11"
-                           FontWeight="Bold"
-                           Margin="0,0,0,4"/>
+            <DockPanel
+                       Visibility="{Binding HasRareBuffs, Converter={StaticResource BooleanToVisibilityConverter}}">
+                <Ellipse Width="7"
+                         Height="7"
+                         Margin="2,0,8,0"
+                         Fill="{DynamicResource OverlayRareAccentBrush}"
+                         ToolTip="레어"/>
                 <ItemsControl ItemsSource="{Binding ActiveRareBuffs}"
                               ItemTemplate="{StaticResource BuffTileTemplate}">
                     <ItemsControl.ItemsPanel>
@@ -36,14 +35,14 @@
                         </ItemsPanelTemplate>
                     </ItemsControl.ItemsPanel>
                 </ItemsControl>
-            </StackPanel>
-            <StackPanel Visibility="{Binding HasExpBuffs, Converter={StaticResource BooleanToVisibilityConverter}}"
-                        Margin="0,3,0,0">
-                <TextBlock Text="경험치"
-                           Foreground="{DynamicResource OverlayExpAccentBrush}"
-                           FontSize="11"
-                           FontWeight="Bold"
-                           Margin="0,0,0,4"/>
+            </DockPanel>
+            <DockPanel
+                       Visibility="{Binding HasExpBuffs, Converter={StaticResource BooleanToVisibilityConverter}}">
+                <Ellipse Width="7"
+                         Height="7"
+                         Margin="2,0,8,0"
+                         Fill="{DynamicResource OverlayExpAccentBrush}"
+                         ToolTip="경험치"/>
                 <ItemsControl ItemsSource="{Binding ActiveExpBuffs}"
                               ItemTemplate="{StaticResource BuffTileTemplate}">
                     <ItemsControl.ItemsPanel>
@@ -52,7 +51,7 @@
                         </ItemsPanelTemplate>
                     </ItemsControl.ItemsPanel>
                 </ItemsControl>
-            </StackPanel>
+            </DockPanel>
         </StackPanel>
     </Border>
 </ov:OverlayWindowBase>

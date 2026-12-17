@@ -253,8 +253,9 @@ namespace TWChatOverlay.Models
         public WindowRect ItemDropHelper { get; set; } = new() { Left = 1156.8, Top = 57.6 };
         public WindowRect BuffTracker { get; set; } = new() { Left = 864.0, Top = 784.8 };
         public WindowRect ItemCalendar { get; set; } = new() { Left = 671.2, Top = 53.6 };
+        /// <summary>'주간 통계' 창의 첫 자리로만 쓴다 (<see cref="WeeklyItemSummary"/>가 비었을 때).</summary>
         public WindowRect AbandonRoadSummary { get; set; } = new() { Left = 1941.6, Top = 776.8 };
-        /// <summary>심연의 보물창고 주간 통계 창 위치 (미설정 시 어밴던로드 통계창 위치를 따른다).</summary>
+        /// <summary>쓰지 않는다. 설정 파일에 남은 값을 지우지 않으려고 키만 둔다.</summary>
         public WindowRect TreasurySummary { get; set; } = new();
         public WindowRect ShoutToast { get; set; } = new();
         public WindowRect MessengerToast { get; set; } = new();
@@ -282,7 +283,7 @@ namespace TWChatOverlay.Models
         public WindowRect Memo { get; set; } = new();
         /// <summary>던전 타이머 기록 추이 창 위치 (미설정 시 화면 가운데).</summary>
         public WindowRect DungeonTimerDetail { get; set; } = new();
-        /// <summary>주간 득템 통계 창 위치 (미설정 시 화면 가운데).</summary>
+        /// <summary>'주간 통계' 창 위치 (미설정 시 <see cref="AbandonRoadSummary"/>).</summary>
         public WindowRect WeeklyItemSummary { get; set; } = new();
         /// <summary>사냥 기록 창 위치 (미설정 시 화면 가운데).</summary>
         public WindowRect ExpHuntRecord { get; set; } = new();
@@ -296,6 +297,8 @@ namespace TWChatOverlay.Models
     {
         public bool Pinned { get; set; } = false;
         public bool Horizontal { get; set; } = false;
+        /// <summary>크기: Small · Normal · Large (<see cref="MenuBarMetrics"/>).</summary>
+        public string Size { get; set; } = MenuBarMetrics.Normal;
     }
 
     public class DailyWeeklyUiSettings
@@ -304,6 +307,7 @@ namespace TWChatOverlay.Models
         public bool AutoCollapseEnabled { get; set; } = false;
         public int AutoCollapseSeconds { get; set; } = 3;
         public double FontSize { get; set; } = 14.0;
+        public bool UseImageCards { get; set; } = false;
     }
 
     public class CalendarUiSettings
@@ -350,6 +354,8 @@ namespace TWChatOverlay.Models
         public Dictionary<string, double> OverlayOpacityByGroup { get; set; } = new(StringComparer.OrdinalIgnoreCase);
         public bool WindowSnapEnabled { get; set; } = false;
         public MenuBarSettings MenuBar { get; set; } = new();
+        /// <summary>배경색 테마: Navy · Charcoal · Black · Brown (<see cref="Services.ThemeService"/>).</summary>
+        public string Theme { get; set; } = Services.ThemeService.Navy;
         public DailyWeeklyUiSettings DailyWeekly { get; set; } = new();
         public CalendarUiSettings Calendar { get; set; } = new();
         public MemoUiSettings Memo { get; set; } = new();
@@ -370,8 +376,15 @@ namespace TWChatOverlay.Models
         public string ToggleOverlay { get; set; } = string.Empty;
         public string ToggleDailyWeekly { get; set; } = string.Empty;
         public string ToggleSettings { get; set; } = string.Empty;
-        public string ToggleTrayAll { get; set; } = "NumPad9";
+        public string ToggleTrayAll { get; set; } = string.Empty;
         public string ToggleUnlock { get; set; } = string.Empty;
+        public string ToggleTimer { get; set; } = string.Empty;
+        public string ToggleHuntRecord { get; set; } = string.Empty;
+        public string ToggleWeeklyStats { get; set; } = string.Empty;
+        public string ToggleItemCalendar { get; set; } = string.Empty;
+        public string ToggleShoutLog { get; set; } = string.Empty;
+        public string ToggleMemo { get; set; } = string.Empty;
+        public string OpenWebDb { get; set; } = string.Empty;
     }
 
     public class SystemSection

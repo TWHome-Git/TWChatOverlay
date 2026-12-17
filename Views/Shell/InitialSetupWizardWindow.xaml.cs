@@ -16,19 +16,22 @@ namespace TWChatOverlay.Views
     {
         private sealed record WizardStep(string Title);
 
+        /// <summary>왼쪽 단계 목록의 한 줄.</summary>
+        private sealed record WizardStepRow(int Number, string Title, bool IsPassed, bool IsCurrent);
+
         // 채팅창 위치 설정 단계는 잠금 해제 모드(창 편집)로 대체되어 제거됨
         private readonly List<WizardStep> _steps = new()
         {
-            new("1. 채팅 로그 위치 설정"),
-            new("2. 채팅창 설정"),
-            new("3. 외치기 설정"),
-            new("4. 키워드 알림 설정"),
-            new("5. 경험치 추적 설정"),
-            new("6. 던전 도우미 설정"),
-            new("7. 아이템 획득 알림 설정"),
-            new("8. 버프 추적 설정"),
-            new("9. 필드 보스 알림 설정"),
-            new("10. 일일/주간 컨텐츠 추적 설정")
+            new("채팅 로그 위치"),
+            new("채팅창"),
+            new("외치기"),
+            new("키워드 알림"),
+            new("경험치 추적"),
+            new("던전 도우미"),
+            new("아이템 획득 알림"),
+            new("버프 추적"),
+            new("필드 보스 알림"),
+            new("일일/주간 컨텐츠")
         };
 
         private int _stepIndex;
@@ -92,6 +95,9 @@ namespace TWChatOverlay.Views
 
             StepTitleText.Text = step.Title;
             ProgressText.Text = $"{_stepIndex + 1} / {_steps.Count}";
+            StepList.ItemsSource = _steps
+                .Select((item, index) => new WizardStepRow(index + 1, item.Title, index < _stepIndex, index == _stepIndex))
+                .ToList();
             PrevButton.IsEnabled = _stepIndex > 0;
             NextButton.Visibility = _stepIndex == _steps.Count - 1 ? Visibility.Collapsed : Visibility.Visible;
             FinishButton.Visibility = _stepIndex == _steps.Count - 1 ? Visibility.Visible : Visibility.Collapsed;
@@ -144,7 +150,7 @@ namespace TWChatOverlay.Views
                 7 => GetEmbeddedSettingsPanel("Buff"),
                 8 => GetEmbeddedSettingsPanel("Boss"),
                 9 => BuildDailyWeeklyStepContent(),
-                _ => new TextBlock { Text = "준비 중", Foreground = ThemeBrushes.Get("TextBrush", Brushes.White) }
+                _ => new TextBlock { Text = "준비 중" }.Themed(TextBlock.ForegroundProperty, "TextBrush")
             };
         }
 
@@ -167,43 +173,51 @@ namespace TWChatOverlay.Views
 
         private UIElement BuildLogPathStepContent()
         {
-            var panel = new StackPanel();
-            panel.Children.Add(new TextBlock { Text = "채팅 로그 폴더", Foreground = ThemeBrushes.Get("TextBrush", Brushes.White), Margin = new Thickness(0, 0, 0, 6) });
+            var label = new TextBlock { Text = "채팅 로그 폴더", FontSize = 13, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 0, 0, 8) };
+            label.SetResourceReference(TextBlock.ForegroundProperty, "TextBrush");
 
-            var row = new Grid();
-            row.ColumnDefinitions.Add(new ColumnDefinition());
-            row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-
-            // 색상은 창의 암시적 TextBox 스타일(테마 브러시)을 그대로 사용
-            var pathBox = new TextBox
-            {
-                Height = 30,
-                VerticalContentAlignment = VerticalAlignment.Center,
-                Padding = new Thickness(8, 0, 8, 0)
-            };
+            var pathBox = new TextBox();
             pathBox.SetBinding(TextBox.TextProperty, new Binding(nameof(ChatSettings.ChatLogFolderPath)) { Source = _settings, Mode = BindingMode.TwoWay, UpdateSourceTrigger = UpdateSourceTrigger.PropertyChanged });
-            row.Children.Add(pathBox);
 
-            var browseBtn = new Button { Content = "찾아보기", Width = 96, Height = 30, Margin = new Thickness(8, 0, 0, 0) };
-            browseBtn.Click += (_, _) =>
+            var browseButton = new Button { Content = "찾아보기", Width = 84, Height = 32, Padding = new Thickness(0), FontSize = 12, Margin = new Thickness(8, 0, 0, 0) };
+            browseButton.SetResourceReference(StyleProperty, "SecondaryButtonStyle");
+            browseButton.Click += (_, _) =>
             {
-                // .NET 8 WPF 기본 제공 폴더 선택 대화상자 (WinForms 불필요)
-                var dlg = new Microsoft.Win32.OpenFolderDialog
+                var dialog = new Microsoft.Win32.OpenFolderDialog
                 {
                     Title = "채팅 로그 폴더를 선택하세요",
                     InitialDirectory = string.IsNullOrWhiteSpace(_settings.ChatLogFolderPath) ? @"C:\Nexon\TalesWeaver\ChatLog" : _settings.ChatLogFolderPath
                 };
-                if (dlg.ShowDialog(this) == true)
+                if (dialog.ShowDialog(this) == true)
                 {
-                    _settings.ChatLogFolderPath = dlg.FolderName;
+                    _settings.ChatLogFolderPath = dialog.FolderName;
                 }
             };
-            Grid.SetColumn(browseBtn, 1);
-            row.Children.Add(browseBtn);
 
-            panel.Children.Add(row);
-            panel.Children.Add(new TextBlock { Text = "경로 저장은 완료 시 자동 반영됩니다.", Foreground = ThemeBrushes.Get("OverlaySubtleTextBrush"), FontSize = 12, Margin = new Thickness(0, 8, 0, 0) });
-            return panel;
+            var row = new DockPanel();
+            DockPanel.SetDock(browseButton, Dock.Right);
+            row.Children.Add(browseButton);
+            row.Children.Add(pathBox);
+
+            var hint = new TextBlock { Text = "경로 저장은 완료 시 자동 반영됩니다.", FontSize = 12, Margin = new Thickness(0, 8, 0, 0) };
+            hint.SetResourceReference(TextBlock.ForegroundProperty, "SettingsHintTextBrush");
+
+            var content = new StackPanel();
+            content.Children.Add(label);
+            content.Children.Add(row);
+            content.Children.Add(hint);
+
+            Border card = MakeCard(content);
+            card.VerticalAlignment = VerticalAlignment.Top;
+            card.Margin = new Thickness(0, 0, 6, 0);
+            return card;
+        }
+
+        private static Border MakeCard(UIElement content)
+        {
+            var card = new Border { Padding = new Thickness(16, 14, 16, 14), CornerRadius = new CornerRadius(12), Child = content };
+            card.SetResourceReference(Border.BackgroundProperty, "OverlayTileBackgroundBrush");
+            return card;
         }
 
         private UIElement BuildDailyWeeklyStepContent()
@@ -214,13 +228,13 @@ namespace TWChatOverlay.Views
 
         private UIElement CreateDailyWeeklyChecklistStep()
         {
-            var root = new Grid { Margin = new Thickness(0, 0, 8, 12) };
+            var root = new Grid { Margin = new Thickness(0, 0, 6, 14) };
             root.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             root.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             root.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
 
-            var left = new StackPanel { Margin = new Thickness(0, 0, 12, 0) };
-            var middle = new StackPanel { Margin = new Thickness(0, 0, 12, 0) };
+            var left = new StackPanel();
+            var middle = new StackPanel();
             var right = new StackPanel();
 
             AddSectionTitle(left, "일일 컨텐츠");
@@ -243,57 +257,60 @@ namespace TWChatOverlay.Views
             AddSubgroup(middle, "머큐리얼");
             AddDungeonChecks(middle, new[]
             {
-                ("- 머큐리얼 코어 마스터 던전", "머큐리얼 코어 마스터"),
-                ("- 머큐리얼 주간", "머큐리얼 주간")
-            }, indent: 10);
+                ("머큐리얼 코어 마스터 던전", "머큐리얼 코어 마스터"),
+                ("머큐리얼 주간", "머큐리얼 주간")
+            });
 
             AddSubgroup(middle, "어비스");
             AddDungeonChecks(middle, new[]
             {
-                ("- 어비스 코어 마스터 던전", "어비스 코어 마스터"),
-                ("- 어비스 지옥", "어비스 지옥"),
-                ("- 심연의 보물창고", "심연의 보물창고"),
-                ("- 차원의 틈", "차원의 틈"),
-                ("- 이터널 플로어", "이터널 플로어")
-            }, indent: 10);
+                ("어비스 코어 마스터 던전", "어비스 코어 마스터"),
+                ("어비스 지옥", "어비스 지옥"),
+                ("심연의 보물창고", "심연의 보물창고"),
+                ("차원의 틈", "차원의 틈"),
+                ("이터널 플로어", "이터널 플로어")
+            });
 
             AddSubgroup(middle, "이클립스");
             AddDungeonChecks(middle, new[]
             {
-                ("- 이클립스 코어 마스터 던전", "이클립스 코어 마스터"),
-                ("- 이클립스 보스", "이클립스 보스"),
-                ("- 이클립스 토벌전", "이클립스 토벌전"),
-                ("- 보급품 탈환", "보급품 탈환"),
-                ("- 훈련소", "훈련소"),
-                ("- 별동대", "별동대"),
-                ("- 아페티리아 EX", "아페티리아 EX"),
-                ("- 아페티리아", "아페티리아"),
-                ("- 최후의 결전", "최후의 결전")
-            }, indent: 10);
+                ("이클립스 코어 마스터 던전", "이클립스 코어 마스터"),
+                ("이클립스 보스", "이클립스 보스"),
+                ("이클립스 토벌전", "이클립스 토벌전"),
+                ("보급품 탈환", "보급품 탈환"),
+                ("훈련소", "훈련소"),
+                ("별동대", "별동대"),
+                ("아페티리아 EX", "아페티리아 EX"),
+                ("아페티리아", "아페티리아"),
+                ("최후의 결전", "최후의 결전")
+            });
 
             AddSectionTitle(right, "기타 지역");
             AddDungeonChecks(right, new[]
             {
-                ("- 코어 던전", "코어 던전"),
-                ("- 발굴지", "발굴지"),
-                ("- 렐릭", "렐릭"),
-                ("- 청소 아르바이트", "청소 아르바이트"),
-                ("- 프라바 방어전", "프라바 방어전"),
-                ("- 베스티지", "베스티지"),
-                ("- 오를리 방어전 지옥", "오를리 방어전 지옥"),
-                ("- 카타콤 지옥", "카타콤 지옥"),
-                ("- 신조의 둥지 어려움", "신조의 둥지 어려움"),
-                ("- 시오칸 하임 보스 토벌전", "시오칸 하임 보스 토벌전"),
-                ("- 시오칸 하임 오딘 전면전", "시오칸 하임 오딘 전면전"),
-                ("- 어밴던로드", "어밴던로드")
-            }, indent: 10);
+                ("코어 던전", "코어 던전"),
+                ("발굴지", "발굴지"),
+                ("렐릭", "렐릭"),
+                ("청소 아르바이트", "청소 아르바이트"),
+                ("프라바 방어전", "프라바 방어전"),
+                ("베스티지", "베스티지"),
+                ("오를리 방어전 지옥", "오를리 방어전 지옥"),
+                ("카타콤 지옥", "카타콤 지옥"),
+                ("신조의 둥지 어려움", "신조의 둥지 어려움"),
+                ("시오칸 하임 보스 토벌전", "시오칸 하임 보스 토벌전"),
+                ("시오칸 하임 오딘 전면전", "시오칸 하임 오딘 전면전"),
+                ("어밴던로드", "어밴던로드")
+            });
 
-            Grid.SetColumn(left, 0);
-            Grid.SetColumn(middle, 1);
-            Grid.SetColumn(right, 2);
-            root.Children.Add(left);
-            root.Children.Add(middle);
-            root.Children.Add(right);
+            UIElement[] columns = { left, middle, right };
+            for (int i = 0; i < columns.Length; i++)
+            {
+                Border card = MakeCard(columns[i]);
+                card.Padding = new Thickness(12, 10, 12, 10);
+                card.Margin = new Thickness(i == 0 ? 0 : 10, 0, 0, 0);
+                Grid.SetColumn(card, i);
+                root.Children.Add(card);
+            }
 
             return new ScrollViewer
             {
@@ -308,10 +325,10 @@ namespace TWChatOverlay.Views
             parent.Children.Add(new TextBlock
             {
                 Text = title,
-                Foreground = ThemeBrushes.Get("OverlayAccentTextBrush"),
-                FontWeight = FontWeights.SemiBold,
-                Margin = new Thickness(0, 8, 0, 6)
-            });
+                FontSize = 13,
+                FontWeight = FontWeights.Bold,
+                Margin = new Thickness(0, 0, 0, 6)
+            }.Themed(TextBlock.ForegroundProperty, "TextBrush"));
         }
 
         private void AddSubgroup(Panel parent, string title)
@@ -319,13 +336,13 @@ namespace TWChatOverlay.Views
             parent.Children.Add(new TextBlock
             {
                 Text = title,
-                Foreground = ThemeBrushes.Get("TextBrush", Brushes.White),
+                FontSize = 12,
                 FontWeight = FontWeights.SemiBold,
-                Margin = new Thickness(0, 6, 0, 2)
-            });
+                Margin = new Thickness(0, 8, 0, 2)
+            }.Themed(TextBlock.ForegroundProperty, "OverlayMutedTextBrush"));
         }
 
-        private void AddDungeonChecks(Panel parent, IEnumerable<(string label, string key)> items, double indent = 0)
+        private void AddDungeonChecks(Panel parent, IEnumerable<(string label, string key)> items)
         {
             foreach (var (label, key) in items)
             {
@@ -335,30 +352,30 @@ namespace TWChatOverlay.Views
                     _settings.DungeonItemConfigs[key] = cfg;
                 }
 
-                parent.Children.Add(CreateToggleListRow(label, indent, cfg.IsEnabled,
+                parent.Children.Add(CreateToggleListRow(label, cfg.IsEnabled,
                     v => SetDungeonItemEnabled(key, v)));
             }
         }
 
 
-        /// <summary>목록형 토글 행: 라벨 왼쪽(들여쓰기 지원) + 토글 스위치 오른쪽 — 설정 화면과 같은 스타일.</summary>
-        private static UIElement CreateToggleListRow(string label, double indent, bool initial, Action<bool> setValue)
+        /// <summary>목록형 토글 행: 라벨 왼쪽 + 토글 스위치 오른쪽 — 설정 화면과 같은 스타일.</summary>
+        private static UIElement CreateToggleListRow(string label, bool initial, Action<bool> setValue)
         {
             var toggle = new CheckBox { VerticalAlignment = VerticalAlignment.Center, IsChecked = initial };
             toggle.SetResourceReference(FrameworkElement.StyleProperty, "ToggleSwitchCheckBoxStyle");
             toggle.Checked += (_, _) => setValue(true);
             toggle.Unchecked += (_, _) => setValue(false);
 
-            var dock = new DockPanel { Margin = new Thickness(indent, 3, 0, 3) };
+            var dock = new DockPanel { Margin = new Thickness(0, 3, 0, 3) };
             DockPanel.SetDock(toggle, Dock.Right);
             dock.Children.Add(toggle);
             dock.Children.Add(new TextBlock
             {
                 Text = label,
                 FontSize = 12,
+                TextTrimming = TextTrimming.CharacterEllipsis,
                 VerticalAlignment = VerticalAlignment.Center,
-                Foreground = ThemeBrushes.Get("TextBrush", Brushes.White),
-            });
+            }.Themed(TextBlock.ForegroundProperty, "TextBrush"));
             return dock;
         }
 

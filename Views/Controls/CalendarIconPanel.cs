@@ -5,6 +5,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Documents;
 using System.Windows.Media;
+using TWChatOverlay.Services;
 using TWChatOverlay.Models;
 
 namespace TWChatOverlay.Views
@@ -39,7 +40,19 @@ namespace TWChatOverlay.Views
         {
             // "+N" 칸 위에서 도구 설명이 뜨려면 빈 곳도 마우스를 받아야 한다
             Background = Brushes.Transparent;
+            this.Themed(OverflowFillProperty, "OverlayCardBackgroundBrush")
+                .Themed(OverflowBorderProperty, "OverlayCardBorderBrush")
+                .Themed(OverflowTextProperty, "OverlayMutedTextBrush");
         }
+
+        // "+N" 칸의 색. 직접 그리는 칸이라, 테마 · 투명도가 바뀌면 다시 그리도록 속성으로 받는다
+        private static readonly DependencyProperty OverflowFillProperty = RegisterOverflowBrush("OverflowFill");
+        private static readonly DependencyProperty OverflowBorderProperty = RegisterOverflowBrush("OverflowBorder");
+        private static readonly DependencyProperty OverflowTextProperty = RegisterOverflowBrush("OverflowText");
+
+        private static DependencyProperty RegisterOverflowBrush(string name)
+            => DependencyProperty.Register(name, typeof(Brush), typeof(CalendarIconPanel),
+                new FrameworkPropertyMetadata(Brushes.Gray, FrameworkPropertyMetadataOptions.AffectsRender));
 
         /// <summary>
         /// 넓이 안에 <paramref name="count"/>개가 다 들어가는 가장 큰 칸을 고른다.
@@ -130,9 +143,9 @@ namespace TWChatOverlay.Views
             if (_hidden <= 0 || _overflowRect.IsEmpty)
                 return;
 
-            Brush background = TryFindResource("OverlayCardBackgroundBrush") as Brush ?? Brushes.Transparent;
-            Brush border = TryFindResource("OverlayCardBorderBrush") as Brush ?? Brushes.Gray;
-            Brush foreground = TryFindResource("OverlayMutedTextBrush") as Brush ?? Brushes.Gray;
+            var background = (Brush)GetValue(OverflowFillProperty);
+            var border = (Brush)GetValue(OverflowBorderProperty);
+            var foreground = (Brush)GetValue(OverflowTextProperty);
 
             // 테두리 1px이 번지지 않게 반 픽셀 안쪽에 그린다
             var box = new Rect(_overflowRect.X + 0.5, _overflowRect.Y + 0.5, _overflowRect.Width - 1, _overflowRect.Height - 1);

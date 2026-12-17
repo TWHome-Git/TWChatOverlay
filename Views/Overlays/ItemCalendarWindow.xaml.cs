@@ -68,6 +68,7 @@ namespace TWChatOverlay.Views
             _ = logAnalysisService ?? throw new ArgumentNullException(nameof(logAnalysisService));
 
             InitializeComponent();
+            EnableEdgeResize(); // 투명 창이라 윈도우 기본 테두리가 없다
             OsSnapGuard.Disable(this); // 상단 드래그 시 OS 스냅(최대화) 차단
             DataContext = this;
 
@@ -148,16 +149,29 @@ namespace TWChatOverlay.Views
             }
         }
 
-        private string _monthlySeedDetailText = string.Empty;
-        public string MonthlySeedDetailText
+        private string _monthlySeedGeneralText = string.Empty;
+        public string MonthlySeedGeneralText
         {
-            get => _monthlySeedDetailText;
+            get => _monthlySeedGeneralText;
             private set
             {
-                if (_monthlySeedDetailText == value)
+                if (_monthlySeedGeneralText == value)
                     return;
-                _monthlySeedDetailText = value;
-                OnPropertyChanged(nameof(MonthlySeedDetailText));
+                _monthlySeedGeneralText = value;
+                OnPropertyChanged(nameof(MonthlySeedGeneralText));
+            }
+        }
+
+        private string _monthlySeedRubiconaText = string.Empty;
+        public string MonthlySeedRubiconaText
+        {
+            get => _monthlySeedRubiconaText;
+            private set
+            {
+                if (_monthlySeedRubiconaText == value)
+                    return;
+                _monthlySeedRubiconaText = value;
+                OnPropertyChanged(nameof(MonthlySeedRubiconaText));
             }
         }
 
@@ -170,8 +184,7 @@ namespace TWChatOverlay.Views
             try
             {
                 DateTime monthEnd = monthStart.AddMonths(1).AddDays(-1);
-                int diff = ((int)monthStart.DayOfWeek + 6) % 7;
-                DateTime firstMonday = diff == 0 ? monthStart : monthStart.AddDays(7 - diff);
+                DateTime firstMonday = GetFirstMonday(monthStart);
 
                 long general = 0;
                 long rubicona = 0;
@@ -186,12 +199,84 @@ namespace TWChatOverlay.Views
                 if (_currentMonthStart != monthStart)
                     return;
 
-                MonthlySeedTotalText = $"클리어 보상 시드 합계: {AppServices.Get<WeeklySeedRewardService>().FormatSeed(general + rubicona)}";
-                MonthlySeedDetailText = $"일반지역 {AppServices.Get<WeeklySeedRewardService>().FormatSeed(general)} · 루비코나 {AppServices.Get<WeeklySeedRewardService>().FormatSeed(rubicona)}";
+                var seeds = AppServices.Get<WeeklySeedRewardService>();
+                MonthlySeedTotalText = seeds.FormatSeed(general + rubicona);
+                MonthlySeedGeneralText = seeds.FormatSeed(general);
+                MonthlySeedRubiconaText = seeds.FormatSeed(rubicona);
             }
             catch (Exception ex)
             {
                 AppLogger.Warn("Failed to refresh monthly seed summary.", ex);
+            }
+        }
+
+        private static DateTime GetFirstMonday(DateTime monthStart)
+        {
+            int diff = ((int)monthStart.DayOfWeek + 6) % 7;
+            return diff == 0 ? monthStart : monthStart.AddDays(7 - diff);
+        }
+
+        private string _monthlyElsoTotalText = string.Empty;
+        private string _monthlyElsoDirectText = string.Empty;
+        private string _monthlyElsoScrollText = string.Empty;
+        private string? _monthlyElsoScrollTip;
+
+        /// <summary>획득 + 스크롤. 시드의 "억"처럼 만 단위로 줄여 크게 보인다.</summary>
+        public string MonthlyElsoTotalText
+        {
+            get => _monthlyElsoTotalText;
+            private set { if (_monthlyElsoTotalText == value) return; _monthlyElsoTotalText = value; OnPropertyChanged(nameof(MonthlyElsoTotalText)); }
+        }
+
+        public string MonthlyElsoDirectText
+        {
+            get => _monthlyElsoDirectText;
+            private set { if (_monthlyElsoDirectText == value) return; _monthlyElsoDirectText = value; OnPropertyChanged(nameof(MonthlyElsoDirectText)); }
+        }
+
+        public string MonthlyElsoScrollText
+        {
+            get => _monthlyElsoScrollText;
+            private set { if (_monthlyElsoScrollText == value) return; _monthlyElsoScrollText = value; OnPropertyChanged(nameof(MonthlyElsoScrollText)); }
+        }
+
+        public string? MonthlyElsoScrollTip
+        {
+            get => _monthlyElsoScrollTip;
+            private set { if (_monthlyElsoScrollTip == value) return; _monthlyElsoScrollTip = value; OnPropertyChanged(nameof(MonthlyElsoScrollTip)); }
+        }
+
+        /// <summary>
+        /// 엘소 획득량 월 합계. 같은 타일의 클리어 보상 시드와 같은 주들(월요일이 이 달에 속하는 주)을 더한다.
+        /// 보관분이 없는 지난 날짜는 원본 로그를 읽느라 몇 초 걸릴 수 있다.
+        /// </summary>
+        private async Task RefreshMonthlyElsoAsync(DateTime monthStart)
+        {
+            MonthlyElsoTotalText = "계산 중…";
+            MonthlyElsoDirectText = string.Empty;
+            MonthlyElsoScrollText = string.Empty;
+            MonthlyElsoScrollTip = null;
+            try
+            {
+                DateTime lastDay = GetFirstMonday(monthStart.AddMonths(1)).AddDays(-1);
+                ElsoTotals totals = await AppServices.Get<WeeklyElsoService>().SumAsync(
+                    _settings.ChatLogFolderPath, GetFirstMonday(monthStart), lastDay);
+                if (_currentMonthStart != monthStart)
+                    return;
+
+                MonthlyElsoTotalText = totals.FormatTotal();
+                MonthlyElsoDirectText = $"{totals.DirectPoints:N0}";
+                MonthlyElsoScrollText = $"{totals.ScrollPoints:N0}";
+                MonthlyElsoScrollTip = totals.DescribeScrolls();
+            }
+            catch (Exception ex)
+            {
+                AppLogger.Warn("Failed to compute monthly ELSO gains.", ex);
+                if (_currentMonthStart != monthStart)
+                    return;
+                MonthlyElsoTotalText = "-";
+                MonthlyElsoDirectText = "-";
+                MonthlyElsoScrollText = "-";
             }
         }
 
@@ -273,10 +358,14 @@ namespace TWChatOverlay.Views
                 Days.Clear();
                 MonthlySummary.Clear();
                 MonthlyAbandonSummary.Clear();
-                MonthlyAbandonSeedText = "어밴던로드 누적 합계: 0 Seed";
-                MonthlyExperienceEssenceSeedText = "경험의 정수 누적 합계: 0개";
-                MonthlySeedTotalText = "클리어 보상 시드 합계: 0";
-                MonthlySeedDetailText = string.Empty;
+                MonthlyAbandonSeedText = "0 Seed";
+                MonthlyExperienceEssenceSeedText = "0개";
+                MonthlySeedTotalText = "0";
+                MonthlySeedGeneralText = "0";
+                MonthlySeedRubiconaText = "0";
+                MonthlyElsoTotalText = "0";
+                MonthlyElsoDirectText = "0";
+                MonthlyElsoScrollText = "0";
                 SetLoadingState(false, "로그를 불러오지 못했습니다.");
                 return;
             }
@@ -287,6 +376,7 @@ namespace TWChatOverlay.Views
             ApplyLoadedMonth(monthStart, data.Snapshots, data.AbandonSummary);
             SetLoadingState(false, string.Empty);
             _ = RefreshMonthlySeedSummaryAsync(monthStart);
+            _ = RefreshMonthlyElsoAsync(monthStart);
         }
 
         /// <summary>
@@ -361,8 +451,12 @@ namespace TWChatOverlay.Views
         {
             DateTime monthStart = GetMonthStart(DateTime.Today);
             ApplyLoadedMonth(monthStart, snapshots, new AbandonMonthlySummarySnapshotEntry { MonthStart = monthStart });
-            MonthlySeedTotalText = "클리어 보상 시드 합계: 376.15억";
-            MonthlySeedDetailText = "일반지역 264.15억 · 루비코나 112억";
+            MonthlySeedTotalText = "376.15억";
+            MonthlySeedGeneralText = "264.15억";
+            MonthlySeedRubiconaText = "112억";
+            MonthlyElsoTotalText = "1,634만";
+            MonthlyElsoDirectText = "12,846,500";
+            MonthlyElsoScrollText = "3,502,000";
             SetLoadingState(false, string.Empty);
         }
 
@@ -661,8 +755,10 @@ namespace TWChatOverlay.Views
                 .GroupBy(snapshot => snapshot.Date.Date)
                 .ToDictionary(group => group.Key, group => group.ToList());
 
-            var days = new List<ItemCalendarDayViewModel>(42);
-            for (int offset = 0; offset < 42; offset++)
+            // 이 달의 마지막 날이 든 주까지만 (다음 달 날짜만 있는 줄은 그리지 않아 칸이 커진다)
+            int cellCount = ((monthStart.AddMonths(1) - gridStart).Days + 6) / 7 * 7;
+            var days = new List<ItemCalendarDayViewModel>(cellCount);
+            for (int offset = 0; offset < cellCount; offset++)
             {
                 DateTime date = gridStart.AddDays(offset);
                 bool isCurrentMonth = date.Month == monthStart.Month && date.Year == monthStart.Year;
@@ -705,7 +801,7 @@ namespace TWChatOverlay.Views
         private void RefreshMonthlyExperienceEssenceSummary()
         {
             long totalExperienceEssenceCount = Days.Sum(day => (long)day.ExperienceEssenceCount);
-            MonthlyExperienceEssenceSeedText = $"경험의 정수 누적 합계: {totalExperienceEssenceCount:N0}개";
+            MonthlyExperienceEssenceSeedText = $"{totalExperienceEssenceCount:N0}개";
         }
 
         private void CacheTodaySnapshots(DateTime monthStart, IReadOnlyList<ItemLogSnapshotEntry> snapshots)
@@ -724,7 +820,7 @@ namespace TWChatOverlay.Views
 
         private void UpdateMonthlyAbandonSummary(AbandonMonthlySummarySnapshotEntry summary)
         {
-            MonthlyAbandonSeedText = $"어밴던로드 누적 합계: {FormatManAmount(summary.NetProfitMan)}";
+            MonthlyAbandonSeedText = FormatManAmount(summary.NetProfitMan);
 
             AbandonStoneRows.Fill(MonthlyAbandonSummary, summary.Low, summary.Mid, summary.High, summary.Top, summary.LowLoss, summary.LowGain);
         }
@@ -1005,7 +1101,7 @@ namespace TWChatOverlay.Views
         private void Close_Click(object sender, RoutedEventArgs e)
             => Close();
 
-        // 달력 창은 잠금 모드와 무관하게 항상 이동 가능. 위치는 드래그 끝·닫힘에 베이스 경로로 저장한다.
+        // 달력 창은 잠금 모드와 무관하게 항상 이동 가능. 위치 · 크기는 드래그 끝·닫힘에 베이스 경로로 저장한다.
         protected override bool KeepBelowSettingsHost => false;
         protected override bool DragRequiresUnlock => false;
         protected override bool PersistBoundsOnChange => false;
@@ -1015,11 +1111,13 @@ namespace TWChatOverlay.Views
         {
             settings.ItemCalendarWindowLeft = Left;
             settings.ItemCalendarWindowTop = Top;
+            settings.ItemCalendarWindowWidth = Width;
+            settings.ItemCalendarWindowHeight = Height;
             return true;
         }
 
         protected override (double? Left, double? Top, double? Width, double? Height)? StoredBounds(ChatSettings settings)
-            => (settings.ItemCalendarWindowLeft, settings.ItemCalendarWindowTop, null, null);
+            => (settings.ItemCalendarWindowLeft, settings.ItemCalendarWindowTop, settings.ItemCalendarWindowWidth, settings.ItemCalendarWindowHeight);
 
         private void TitleBar_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
             => TryBeginDrag(e);

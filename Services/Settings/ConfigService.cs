@@ -261,7 +261,7 @@ namespace TWChatOverlay.Services
             {
                 System.Windows.Application.Current?.Dispatcher.BeginInvoke(new Action(() =>
                 {
-                    System.Windows.MessageBox.Show(
+                    DialogService.Show(
                         $"설정을 저장하지 못했습니다.\n\n경로: {FilePath}\n원인: {error?.Message}\n\n" +
                         "프로그램 폴더에 쓰기 권한이 있는지 확인하거나, 폴더를 다른 위치로 옮긴 뒤 다시 실행해 주세요.",
                         "설정 저장 실패",

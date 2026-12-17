@@ -34,6 +34,7 @@ namespace TWChatOverlay.Views
         public ShoutReplayWindow(ChatSettings settings)
         {
             InitializeComponent();
+            EnableEdgeResize(); // 투명 창이라 윈도우 기본 테두리가 없다
             _settings = settings;
             LogRichText.FontSize = _settings.ShoutReplayFontSize;
             FontSizeSlider.Value = _settings.ShoutReplayFontSize;
@@ -77,6 +78,7 @@ namespace TWChatOverlay.Views
             double size = Math.Round(e.NewValue);
             _settings.ShoutReplayFontSize = size;
             LogRichText.FontSize = size;
+            UpdateColumnWidths();
             FontSizeText.Text = $"{size:F0}px";
             ConfigService.SaveDeferred(_settings);
         }
@@ -123,7 +125,7 @@ namespace TWChatOverlay.Views
             try
             {
                 _currentDate = date.Date;
-                BtnDate.Content = _currentDate.ToString("yyyy-MM-dd");
+                BtnDate.Content = _currentDate.ToString("yyyy년 M월 d일 (ddd)", CultureInfo.GetCultureInfo("ko-KR"));
                 string path = Path.Combine(LogStoragePaths.ShoutDirectory, _currentDate.ToString("yyyy-MM-dd") + ".html");
                 List<string> parsedLines = new();
                 if (File.Exists(path))
@@ -144,10 +146,10 @@ namespace TWChatOverlay.Views
                 parsedLines = MergeWrappedStoredShoutLines(parsedLines);
 
                 _currentLines = parsedLines.Select(DecorateShoutEta).ToList();
+                ApplyVisualStyle(); // 칸 너비를 글꼴로 재므로 줄을 놓기 전에 글꼴부터 맞춘다
                 if (myVersion == _loadVersion)
                     RenderLines(SearchBox.Text, scrollToBottom: true);
 
-                ApplyVisualStyle();
                 int idx = _dates.IndexOf(_currentDate);
                 BtnPrev.IsEnabled = idx > 0;
                 BtnNext.IsEnabled = idx >= 0 && idx < _dates.Count - 1;
@@ -264,25 +266,27 @@ namespace TWChatOverlay.Views
             string term = filter?.Trim() ?? string.Empty;
             bool hasFilter = term.Length > 0;
 
-            var document = new FlowDocument();
+            // 시각 · 보낸이 · 내용을 세 칸으로 맞춘 표. 내용이 길면 자기 칸 안에서 줄을 바꾼다
+            var rows = new TableRowGroup();
+            _senders.Clear();
             int shown = 0;
             foreach (string line in _currentLines)
             {
                 if (hasFilter && line.IndexOf(term, StringComparison.OrdinalIgnoreCase) < 0)
                     continue;
 
-                var para = new Paragraph { Margin = new Thickness(0, 0, 0, 4) };
-                if (hasFilter)
-                    AppendHighlighted(para, line, term, ResolveShoutBodyBrush(line));
-                else
-                    AppendChatColored(para, line);
-
-                document.Blocks.Add(para);
+                rows.Rows.Add(BuildRow(line, term));
                 shown++;
             }
 
-            LogRichText.Document = document;
-            SearchInfo.Text = hasFilter ? $"{shown}건" : string.Empty;
+            _table = new Table { CellSpacing = 0 };
+            for (int i = 0; i < 3; i++)
+                _table.Columns.Add(new TableColumn());
+            _table.RowGroups.Add(rows);
+            UpdateColumnWidths();
+
+            LogRichText.Document = new FlowDocument(_table) { PagePadding = new Thickness(0) };
+            SearchInfo.Text = hasFilter ? $"{shown:N0} / {_currentLines.Count:N0}건" : $"{shown:N0}건";
 
             if (scrollToBottom)
             {
@@ -291,8 +295,51 @@ namespace TWChatOverlay.Views
             }
         }
 
+        // 칸 너비 (글자 크기의 배수). 보낸이 칸은 보이는 이름 가운데 가장 긴 것에 맞추되 이 범위를 넘지 않는다
+        private const double TimeColumnEm = 3.6;
+        private const double MinSenderColumnEm = 5;
+        private const double MaxSenderColumnEm = 18;
+        private const double SenderColumnGapEm = 1.4;
+        private const double MinBodyColumnEm = 10;
+        private const double ScrollBarRoom = 14;
+        private static readonly Thickness RowPadding = new(0, 4, 0, 4);
+        private readonly HashSet<string> _senders = new(StringComparer.Ordinal);
+        private Table? _table;
+
+        private void LogRichText_SizeChanged(object sender, SizeChangedEventArgs e)
+        {
+            if (e.WidthChanged)
+                UpdateColumnWidths();
+        }
+
+        /// <summary>글자 크기 · 창 너비나 보이는 줄이 바뀌면 시각 · 보낸이 · 내용 칸의 너비를 다시 잰다.</summary>
+        private void UpdateColumnWidths()
+        {
+            if (_table == null)
+                return;
+
+            double em = LogRichText.FontSize;
+            var typeface = new Typeface(LogRichText.FontFamily, FontStyles.Normal, FontWeights.SemiBold, FontStretches.Normal);
+            double pixelsPerDip = VisualTreeHelper.GetDpi(this).PixelsPerDip;
+            double widest = 0;
+            foreach (string sender in _senders)
+            {
+                var text = new FormattedText(sender, CultureInfo.CurrentUICulture, FlowDirection.LeftToRight, typeface, em, Brushes.White, pixelsPerDip);
+                widest = Math.Max(widest, text.WidthIncludingTrailingWhitespace);
+            }
+
+            double senderWidth = Math.Clamp(widest, em * MinSenderColumnEm, em * MaxSenderColumnEm) + em * SenderColumnGapEm;
+            _table.Columns[0].Width = new GridLength(em * TimeColumnEm);
+            _table.Columns[1].Width = new GridLength(senderWidth);
+            // RichTextBox 안의 표는 남는 너비를 * 칸이 아니라 모든 칸에 비율대로 나눠 주므로 내용 칸도 직접 잰다
+            double bodyWidth = LogRichText.ActualWidth - LogRichText.Padding.Left - ScrollBarRoom - em * TimeColumnEm - senderWidth;
+            _table.Columns[2].Width = new GridLength(Math.Max(em * MinBodyColumnEm, bodyWidth));
+        }
+
         // 줄 앞의 "[ 6시 15분 49초]" 시각과, 끝의 "[아이디[레벨][캐릭터]]" 조각을 따로 칠하려고 나눈다
-        private static readonly Regex LeadingTimeRegex = new(@"^\s*\[[^\]]*\]", RegexOptions.Compiled);
+        private static readonly Regex LeadingTimeRegex = new(@"^\s*\[\s*(?<hour>\d+)시\s*(?<minute>\d+)분[^\]]*\]\s*", RegexOptions.Compiled);
+        private static readonly Regex ShoutPrefixRegex = new(@"^\s*외치기\s*:\s*", RegexOptions.Compiled);
+        private static readonly Regex ShoutKindTailRegex = new(@"\s*\b(?:From|Click)\s*$", RegexOptions.Compiled);
         private static readonly Regex TrailingIdBlockRegex = new(@"\[(?<id>[^\[\]]+)(?<deco>(?:\[[^\[\]]*\])*)\]\s*$", RegexOptions.Compiled);
         private static readonly Regex EtaLevelTokenRegex = new(@"^\[(?<level>\d+)\]$", RegexOptions.Compiled);
         private static readonly Regex DecoTokenRegex = new(@"\[[^\[\]]*\]", RegexOptions.Compiled);
@@ -300,31 +347,48 @@ namespace TWChatOverlay.Views
         private static readonly Regex FreeShoutTailRegex = new(@"\bFrom\s*\[.*\]\s*$", RegexOptions.Compiled);
         private static readonly Regex PaidShoutTailRegex = new(@"\bClick\s*\[.*\]\s*$", RegexOptions.Compiled);
 
-        /// <summary>채팅창과 같은 규칙으로 칠한다: 시각·아이디·에타 레벨은 설정 색, 본문은 외치기 색.</summary>
-        private void AppendChatColored(Paragraph para, string line)
+        /// <summary>
+        /// 한 줄을 "시:분 · [보낸이][레벨] · 내용" 세 칸으로 놓는다. 무료 / 유료 / 공지는 내용 색으로 구분하므로 "외치기 :"와 From · Click 은 빼고,
+        /// 아이디 · 에타 레벨은 채팅창과 같은 설정 색으로 칠한다.
+        /// </summary>
+        private TableRow BuildRow(string line, string term)
         {
-            Brush? timestamp = ChatBrushResolver.ToBrush(_settings.TimestampColor);
-            Brush? senderId = ChatBrushResolver.ToBrush(_settings.SenderIdColor);
-            Brush? body = ResolveShoutBodyBrush(line);
+            var time = new Paragraph();
+            var sender = new Paragraph();
+            var body = new Paragraph();
+            Brush? bodyBrush = ResolveShoutBodyBrush(line);
 
             string rest = line;
-            Match time = LeadingTimeRegex.Match(rest);
-            if (time.Success)
+            Match clock = LeadingTimeRegex.Match(rest);
+            if (clock.Success)
             {
-                para.Inlines.Add(new Run(time.Value) { Foreground = timestamp });
-                rest = rest.Substring(time.Length);
+                string text = $"{int.Parse(clock.Groups["hour"].Value):00}:{int.Parse(clock.Groups["minute"].Value):00}";
+                var run = new Run(text);
+                run.SetResourceReference(TextElement.ForegroundProperty, "OverlayHintTextBrush");
+                time.Inlines.Add(run);
+                rest = rest.Substring(clock.Length);
             }
 
+            rest = ShoutPrefixRegex.Replace(rest, string.Empty);
             Match tail = TrailingIdBlockRegex.Match(rest);
-            if (!tail.Success)
+            if (tail.Success)
             {
-                para.Inlines.Add(new Run(rest) { Foreground = body });
-                return;
+                AppendSender(sender, tail, term);
+                rest = ShoutKindTailRegex.Replace(rest.Substring(0, tail.Index), string.Empty);
             }
+            AppendHighlighted(body, rest, term, bodyBrush);
 
-            para.Inlines.Add(new Run(rest.Substring(0, tail.Index)) { Foreground = body });
-            para.Inlines.Add(new Run("[") { Foreground = senderId });
-            para.Inlines.Add(new Run(tail.Groups["id"].Value) { Foreground = senderId });
+            var row = new TableRow();
+            foreach (Paragraph cell in new[] { time, sender, body })
+                row.Cells.Add(new TableCell(cell) { Padding = RowPadding });
+            return row;
+        }
+
+        private void AppendSender(Paragraph para, Match tail, string term)
+        {
+            string id = $"[{tail.Groups["id"].Value}]";
+            _senders.Add(id + tail.Groups["deco"].Value);
+            AppendHighlighted(para, id, term, ChatBrushResolver.ToBrush(_settings.SenderIdColor), FontWeights.SemiBold);
 
             foreach (Match deco in DecoTokenRegex.Matches(tail.Groups["deco"].Value))
             {
@@ -332,18 +396,12 @@ namespace TWChatOverlay.Views
                 if (level.Success && int.TryParse(level.Groups["level"].Value, out int value))
                 {
                     // 채팅창 레벨 알약과 같은 구간 색
-                    para.Inlines.Add(new Run(deco.Value)
-                    {
-                        Foreground = ChatBrushResolver.ToBrush(ChatLineComposer.EtaLevelRangeHex(value, _settings)),
-                        FontWeight = FontWeights.SemiBold,
-                    });
+                    AppendHighlighted(para, deco.Value, term, ChatBrushResolver.ToBrush(ChatLineComposer.EtaLevelRangeHex(value, _settings)), FontWeights.SemiBold);
                     continue;
                 }
 
-                para.Inlines.Add(new Run(deco.Value) { Foreground = ChatBrushResolver.ToBrush(_settings.EtaCharacterColor) });
+                AppendHighlighted(para, deco.Value, term, ChatBrushResolver.ToBrush(_settings.EtaCharacterColor));
             }
-
-            para.Inlines.Add(new Run("]") { Foreground = senderId });
         }
 
         /// <summary>본문 색 — 채팅창 설정 그대로 무료 / 유료 / 공지를 구분한다.</summary>
@@ -359,23 +417,28 @@ namespace TWChatOverlay.Views
             return ChatBrushResolver.ToBrush(hex);
         }
 
-        /// <summary>검색어와 일치하는 부분을 강조 표시하며 라인을 추가한다.</summary>
-        private static void AppendHighlighted(Paragraph para, string line, string term, Brush? body)
+        /// <summary>글 조각을 넣는다. 검색어와 일치하는 부분은 강조한다.</summary>
+        private static void AppendHighlighted(Paragraph para, string text, string term, Brush? brush, FontWeight? weight = null)
         {
-            int start = 0;
-            while (true)
+            Run Plain(string value)
             {
-                int idx = line.IndexOf(term, start, StringComparison.OrdinalIgnoreCase);
+                var run = new Run(value) { Foreground = brush };
+                if (weight.HasValue)
+                    run.FontWeight = weight.Value;
+                return run;
+            }
+
+            int start = 0;
+            while (term.Length > 0)
+            {
+                int idx = text.IndexOf(term, start, StringComparison.OrdinalIgnoreCase);
                 if (idx < 0)
-                {
-                    para.Inlines.Add(new Run(line.Substring(start)) { Foreground = body });
                     break;
-                }
 
                 if (idx > start)
-                    para.Inlines.Add(new Run(line.Substring(start, idx - start)) { Foreground = body });
+                    para.Inlines.Add(Plain(text.Substring(start, idx - start)));
 
-                para.Inlines.Add(new Run(line.Substring(idx, term.Length))
+                para.Inlines.Add(new Run(text.Substring(idx, term.Length))
                 {
                     Background = new SolidColorBrush(Color.FromArgb(180, 255, 220, 0)),
                     Foreground = Brushes.Black,
@@ -384,6 +447,9 @@ namespace TWChatOverlay.Views
 
                 start = idx + term.Length;
             }
+
+            if (start < text.Length)
+                para.Inlines.Add(Plain(text.Substring(start)));
         }
 
         private void SearchBox_TextChanged(object sender, TextChangedEventArgs e)
@@ -439,10 +505,12 @@ namespace TWChatOverlay.Views
             if (sv == null)
                 return;
 
-            if (e.Delta > 0)
-                sv.LineUp();
-            else
-                sv.LineDown();
+            // LineUp/LineDown은 글자 크기와 상관없이 16px라 한 줄도 못 움직인다. 윈도우 휠 설정의 줄 수만큼 움직인다 (음수면 한 화면)
+            int lines = SystemParameters.WheelScrollLines;
+            double rowHeight = LogRichText.FontSize * LogRichText.FontFamily.LineSpacing + RowPadding.Top + RowPadding.Bottom;
+            double step = lines < 0 ? sv.ViewportHeight : lines * rowHeight;
+            sv.ScrollToVerticalOffset(sv.VerticalOffset - step * e.Delta / Mouse.MouseWheelDeltaForOneLine);
+            sv.UpdateLayout(); // 빠르게 굴릴 때 다음 휠이 옮긴 자리에서 이어지게 바로 반영한다
 
             e.Handled = true;
         }

@@ -24,7 +24,8 @@ namespace TWChatOverlay.Views
             @"^\s*(?:외치기|shout)\s*:\s*",
             RegexOptions.IgnoreCase | RegexOptions.Compiled);
         private const double ScreenEdgePadding = 16;
-        private const double BaseToastWidth = 420;
+        /// <summary>이보다 짧은 글은 알림 자리의 왼쪽에 맞추고, 긴 글은 이 폭의 가운데에서 양쪽으로 늘어난다.</summary>
+        private const double AnchorWidth = 420;
         private ChatSettings _settings;
 
         public ShoutToastWindow(string message, FontFamily fontFamily, ChatSettings settings)
@@ -52,13 +53,12 @@ namespace TWChatOverlay.Views
             ToastText.FontSize = size;
         }
 
-        /// <summary>목표 자리에 슬라이드 등장. 폭(BaseToastWidth) 기준으로 가운데 맞추고 가상 데스크톱 안으로 Left를 클램프한다.</summary>
+        /// <summary>목표 자리에 슬라이드 등장. 긴 글은 자리(AnchorWidth)의 가운데에 맞추고 가상 데스크톱 안으로 Left를 클램프한다.</summary>
         public void ShowAnimated(double targetLeft, double targetTop, int durationSeconds = 5)
         {
-            double centerX = targetLeft + (BaseToastWidth / 2.0);
             ShowSlideIn(targetLeft, targetTop, offset: 18);
             UpdateLayout();
-            Left = ClampLeftToWorkArea(centerX - (ActualWidth / 2.0));
+            Left = ClampLeftToWorkArea(targetLeft - Math.Max(0, (ActualWidth - AnchorWidth) / 2.0));
             BringToFront();
 
             StartAutoClose(durationSeconds);
@@ -91,7 +91,7 @@ namespace TWChatOverlay.Views
         {
             var area = SystemParameters.WorkArea;
             MaxWidth = Math.Max(MinWidth, area.Width - (ScreenEdgePadding * 2));
-            ToastText.MaxWidth = Math.Max(100, MaxWidth - 52);
+            ToastText.MaxWidth = Math.Max(100, MaxWidth - 34);
         }
 
         private double ClampLeftToWorkArea(double requestedLeft)

@@ -11,7 +11,7 @@
         Background="Transparent"
         AllowsTransparency="True">
     <Border Background="{DynamicResource OverlayWindowBackgroundBrush}"
-            BorderBrush="{DynamicResource OverlayAccentBorderBrush}"
+            BorderBrush="{DynamicResource OverlayWindowBorderBrush}"
             BorderThickness="1"
             CornerRadius="8"
             Padding="8"

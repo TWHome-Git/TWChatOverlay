@@ -596,6 +596,20 @@ namespace TWChatOverlay.Services
                     if (_remainingText == value) return;
                     _remainingText = value;
                     PropertyChanged?.Invoke(this, new System.ComponentModel.PropertyChangedEventArgs(nameof(RemainingText)));
+                    PropertyChanged?.Invoke(this, new System.ComponentModel.PropertyChangedEventArgs(nameof(Urgency)));
+                }
+            }
+
+            /// <summary>남은 시간에 따른 타일 색: 1분 아래 "Last"(빨강), 3분 아래 "Soon"(주황), 그 밖에는 빈 문자열.</summary>
+            public string Urgency
+            {
+                get
+                {
+                    // FormatRemaining은 1시간 아래를 "mm:ss"로 쓴다 — 콜론이 둘이면 1시간 이상
+                    string[] parts = _remainingText.Split(':');
+                    if (parts.Length != 2 || !int.TryParse(parts[0], out int minutes))
+                        return string.Empty;
+                    return minutes < 1 ? "Last" : minutes < 3 ? "Soon" : string.Empty;
                 }
             }
 
@@ -604,10 +618,6 @@ namespace TWChatOverlay.Services
             public bool IsRare { get; }
 
             public event System.ComponentModel.PropertyChangedEventHandler? PropertyChanged;
-
-            /// <summary>타일 안쪽 테두리 색: 레어=골드, 경험치=하늘색. 테마 브러시를 따른다.</summary>
-            public System.Windows.Media.Brush AccentBrush
-                => ThemeBrushes.Get(IsRare ? "OverlayRareAccentBrush" : "OverlayExpAccentBrush");
         }
 
         private static BitmapImage CreateImage(string uri)

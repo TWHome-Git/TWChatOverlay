@@ -23,6 +23,7 @@ namespace TWChatOverlay.Views
             _debugOptionsAllowed = true;
 #endif
             _panelsReady = true;
+            InitializeHelpPane();
             ApplyPanelVisibility();
         }
 
@@ -81,27 +82,6 @@ namespace TWChatOverlay.Views
         private void Nav_Checked(object sender, RoutedEventArgs e)
         {
             ApplyPanelVisibility();
-        }
-
-        /// <summary>[?] 버튼 — 버튼 위치 옆에 해당 도움말을 띄운다.</summary>
-        private void Help_Click(object sender, RoutedEventArgs e)
-        {
-            if (sender is not System.Windows.Controls.Button button || button.Tag is not string key)
-                return;
-
-            System.Windows.Point? anchor = null;
-            try
-            {
-                // 버튼 오른쪽 살짝 위 지점 (장치 px → DIP 변환)
-                var devicePoint = button.PointToScreen(new System.Windows.Point(button.ActualWidth + 8, -4));
-                var source = PresentationSource.FromVisual(button);
-                anchor = source?.CompositionTarget != null
-                    ? source.CompositionTarget.TransformFromDevice.Transform(devicePoint)
-                    : devicePoint;
-            }
-            catch { }
-
-            HelpWindow.ShowTopic(key, Window.GetWindow(this), anchor);
         }
 
         /// <summary>창 위치 목록을 열 때 저장된 좌표를 다시 읽는다 (잠금 해제 중에 옮긴 뒤 들어올 수 있다).</summary>
@@ -236,6 +216,10 @@ namespace TWChatOverlay.Views
         /// <summary>추가 기능 서브 탭 전환 시 해당 탭의 창만 미리보기로 갱신한다.</summary>
         private void AddonSubTab_Checked(object sender, RoutedEventArgs e)
         {
+            // Checked는 위로 올라오는 이벤트라 카드 안의 스위치가 켜질 때도 여기로 온다
+            if (!ReferenceEquals(sender, e.OriginalSource))
+                return;
+
             if (sender is RadioButton tab)
             {
                 switch (tab.Name)
@@ -259,6 +243,17 @@ namespace TWChatOverlay.Views
                 return;
 
             SetAddonPositionPreview(true, SelectedAddonTabIndex);
+        }
+
+        /// <summary>카드 안의 무엇을 누르든 그 카드를 고른다 (스위치를 켜면 바로 그 알림 창의 자리가 보이게).</summary>
+        private void PreviewCard_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e) => SelectPreviewCard(sender);
+
+        private void PreviewCard_GotKeyboardFocus(object sender, KeyboardFocusChangedEventArgs e) => SelectPreviewCard(sender);
+
+        private static void SelectPreviewCard(object sender)
+        {
+            if (sender is RadioButton card && card.IsChecked != true)
+                card.IsChecked = true;
         }
 
         private bool _addonPreviewActive;
@@ -345,10 +340,12 @@ namespace TWChatOverlay.Views
         {
             if (!_panelsReady) return;
 
-            // 설정 마법사 임베드 모드: 내비/도구/헤더 없이 선택된 패널만 보여준다
+            // 설정 마법사 임베드 모드: 메뉴와 화면 제목 없이 선택된 패널만 보여준다
             NavColumn.Visibility = _wizardSingleMode ? Visibility.Collapsed : Visibility.Visible;
-            NavToolsColumn.Visibility = _wizardSingleMode ? Visibility.Collapsed : Visibility.Visible;
-            AppHeader.Visibility = _wizardSingleMode ? Visibility.Collapsed : Visibility.Visible;
+            Resources["SettingsPageTitleVisibility"] = _wizardSingleMode ? Visibility.Collapsed : Visibility.Visible;
+            PanelStack.Margin = _wizardSingleMode ? new Thickness(0, 4, 8, 0) : new Thickness(14, 16, 6, 4);
+            HelpPane.SetCompact(_wizardSingleMode);
+            ShowPageHelp();
 
             int addonTab = SelectedAddonTabIndex;
             if (addonTab >= 0)
@@ -518,7 +515,7 @@ namespace TWChatOverlay.Views
 
         private void DeleteProfile(string name)
         {
-            if (!ConfirmDialogWindow.Confirm(Window.GetWindow(this), $"'{name}' 프로필을 삭제할까요?", "삭제"))
+            if (!ConfirmDialogWindow.Confirm(Window.GetWindow(this), $"'{name}' 프로필을 삭제할까요?", "삭제", isDanger: true))
                 return;
 
             Services.SettingsProfileService.Delete(name);
@@ -540,7 +537,7 @@ namespace TWChatOverlay.Views
             RefreshProfileList();
         }
 
-        /// <summary>프로필 이름 입력 다이얼로그 — 다른 팝업들과 같은 다크·민트 스타일.</summary>
+        /// <summary>프로필 이름 입력 대화 창. Enter = 적용, Esc = 취소.</summary>
         private sealed class ProfileNameDialog : Window
         {
             public string ResultName { get; private set; } = string.Empty;
@@ -549,86 +546,14 @@ namespace TWChatOverlay.Views
 
             public ProfileNameDialog(string currentName)
             {
-                WindowStyle = WindowStyle.None;
-                AllowsTransparency = true;
-                Background = System.Windows.Media.Brushes.Transparent;
-                ShowInTaskbar = false;
-                Topmost = true;
-                ResizeMode = ResizeMode.NoResize;
-                SizeToContent = SizeToContent.WidthAndHeight;
                 WindowStartupLocation = WindowStartupLocation.CenterOwner;
                 Services.WindowFontService.Apply(this);
 
-                var mint = System.Windows.Media.Color.FromRgb(0x0C, 0xD2, 0x9D);
-
-                var title = new TextBlock
-                {
-                    Text = "프로필 이름 변경",
-                    FontSize = 13,
-                    FontWeight = FontWeights.Bold,
-                    Foreground = new System.Windows.Media.SolidColorBrush(mint),
-                    Margin = new Thickness(0, 0, 0, 8),
-                };
-
-                _input = new TextBox
-                {
-                    Width = 180,
-                    Height = 26,
-                    FontSize = 13,
-                    Text = currentName,
-                    VerticalContentAlignment = VerticalAlignment.Center,
-                    Padding = new Thickness(4, 0, 4, 0),
-                    Background = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(0x1A, 0x22, 0x1E)),
-                    Foreground = System.Windows.Media.Brushes.White,
-                    BorderBrush = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(0x2A, 0x33, 0x2E)),
-                    CaretBrush = System.Windows.Media.Brushes.White,
-                };
-
-                Button MakeDialogButton(string text, bool isPrimary)
-                {
-                    var button = new Button
-                    {
-                        Content = text,
-                        Width = 56,
-                        Height = 28,
-                        Padding = new Thickness(0),
-                        Margin = new Thickness(isPrimary ? 0 : 6, 0, 0, 0),
-                        FontSize = 12,
-                        VerticalContentAlignment = VerticalAlignment.Center,
-                        Cursor = System.Windows.Input.Cursors.Hand,
-                    };
-                    button.SetResourceReference(StyleProperty, "SecondaryButtonStyle");
-                    return button;
-                }
-
-                var applyButton = MakeDialogButton("적용", isPrimary: true);
-                applyButton.Click += (_, _) => TryAccept();
-                var cancelButton = MakeDialogButton("취소", isPrimary: false);
-                cancelButton.Click += (_, _) => { DialogResult = false; Close(); };
-
-                var buttonRow = new StackPanel
-                {
-                    Orientation = Orientation.Horizontal,
-                    HorizontalAlignment = HorizontalAlignment.Right,
-                    Margin = new Thickness(0, 10, 0, 0),
-                };
-                buttonRow.Children.Add(applyButton);
-                buttonRow.Children.Add(cancelButton);
-
-                var root = new StackPanel();
-                root.Children.Add(title);
-                root.Children.Add(_input);
-                root.Children.Add(buttonRow);
-
-                Content = new Border
-                {
-                    Padding = new Thickness(14, 10, 14, 12),
-                    CornerRadius = new CornerRadius(6),
-                    Background = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromArgb(0xF6, 0x10, 0x16, 0x14)),
-                    BorderBrush = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(0x2A, 0x33, 0x2E)),
-                    BorderThickness = new Thickness(1),
-                    Child = root,
-                };
+                _input = DialogFrame.MakeInput(currentName);
+                _input.Margin = new Thickness(0, 12, 0, 0);
+                DialogFrame.Apply(this, DialogFrame.MakeTitle("프로필 이름 변경"), _input, 300,
+                    DialogFrame.MakeButton("취소", DialogButtonKind.Cancel, () => { DialogResult = false; Close(); }),
+                    DialogFrame.MakeButton("적용", DialogButtonKind.Primary, TryAccept));
 
                 Loaded += (_, _) => { _input.Focus(); _input.SelectAll(); };
                 PreviewKeyDown += (_, args) =>
@@ -712,23 +637,19 @@ namespace TWChatOverlay.Views
             }
         }
 
-        /// <summary>설정 창(SubMenuWindow)에 올릴 때의 여백·글자 크기. 마법사 임베드는 XAML 기본값을 쓴다.</summary>
+        /// <summary>설정 창(SubMenuWindow)에 올릴 때의 글자 크기. 마법사 임베드는 XAML 기본값을 쓴다.</summary>
         public void ApplyHostLayout()
         {
             try
             {
-                if (RootBorder != null)
-                {
-                    RootBorder.Padding = new Thickness(12);
-                    FontSize = 13;
-                }
+                FontSize = 13;
             }
             catch { }
         }
 
-        /// <summary>설정 창 호스트의 배율 100% 기준 크기. 내비 168 + 본문 620 + 여백/스크롤바에 맞춰 잘림 없는 폭.</summary>
-        public const double HostBaseWidth = 892;
-        public const double HostBaseHeight = 750;
+        /// <summary>설정 창 호스트의 배율 100% 기준 크기. 폭은 메뉴 200 + 카드 두 열, 높이에는 위쪽 도움말 칸이 들어 있다.</summary>
+        public const double HostBaseWidth = 960;
+        public const double HostBaseHeight = 800;
 
         private Window? _scaleHost;
         private Models.ChatSettings? _scaleSettings;
@@ -753,14 +674,15 @@ namespace TWChatOverlay.Views
             try
             {
                 double percent = _scaleSettings?.SettingsWindowScalePercent ?? 100.0;
-                double scale = System.Math.Clamp(percent, 100.0, 200.0) / 100.0;
+                var area = Services.ScreenBoundsHelper.GetVirtualDesktop();
+                // 화면보다 넓어지면 닫기 단추가 화면 밖으로 나가므로 화면 폭까지만 키운다
+                double scale = System.Math.Max(1.0, System.Math.Min(System.Math.Clamp(percent, 100.0, 200.0) / 100.0, area.Width / HostBaseWidth));
                 LayoutTransform = scale > 1.0001 ? new System.Windows.Media.ScaleTransform(scale, scale) : null;
 
                 host.Width = System.Math.Round(HostBaseWidth * scale);
-                host.Height = System.Math.Round(HostBaseHeight * scale);
+                host.Height = System.Math.Min(System.Math.Round(HostBaseHeight * scale), area.Height);
 
                 // 키운 창이 화면 밖으로 나가지 않게 위치를 보정한다 (여백 = 창 크기 → 창 전체가 보이도록)
-                var area = Services.ScreenBoundsHelper.GetVirtualDesktop();
                 host.Left = Services.ScreenBoundsHelper.ClampAxis(host.Left, area.Left, area.Width, host.Width, visibleMargin: host.Width);
                 host.Top = Services.ScreenBoundsHelper.ClampAxis(host.Top, area.Top, area.Height, host.Height, visibleMargin: host.Height);
             }
@@ -1014,7 +936,7 @@ namespace TWChatOverlay.Views
             catch (System.Exception ex)
             {
                 Services.AppLogger.Warn("Failed to open idtag.txt.", ex);
-                try { MessageBox.Show($"idtag.txt를 열 수 없습니다:\n{Services.AppServices.Get<Services.IIdTagService>().FilePath}", "오류", MessageBoxButton.OK, MessageBoxImage.Error); } catch { }
+                try { Services.DialogService.Show($"idtag.txt를 열 수 없습니다:\n{Services.AppServices.Get<Services.IIdTagService>().FilePath}", "오류", MessageBoxButton.OK, MessageBoxImage.Error); } catch { }
             }
         }
 

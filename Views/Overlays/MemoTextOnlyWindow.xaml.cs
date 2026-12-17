@@ -10,9 +10,10 @@ namespace TWChatOverlay.Views
     public partial class MemoTextOnlyWindow : OverlayWindowBase
     {
         /// <summary>
-        /// 글 상자 바탕색 (불투명도는 메모의 '투명도' 값).
+        /// 글 상자 바탕색: 창 바탕과 같은 색. 불투명도는 메모의 '투명도' 값을 쓴다.
         /// </summary>
-        private static readonly Color BoxColor = Color.FromRgb(0x0C, 0x0E, 0x12);
+        private Color BoxColor => TryFindResource("OverlayWindowBackgroundBrush") is SolidColorBrush brush ? brush.Color : Colors.Black;
+        private byte _boxAlpha;
         private static readonly Thickness BoxPadding = new(9, 5, 12, 6);
 
         public MemoTextOnlyWindow()
@@ -24,6 +25,8 @@ namespace TWChatOverlay.Views
                 SetMousePassthrough(true);
             };
             SizeChanged += (_, _) => UpdateTextBounds();
+            Services.ThemeService.Changed += PaintBox;
+            Closed += (_, _) => Services.ThemeService.Changed -= PaintBox;
         }
 
         protected override bool KeepBelowSettingsHost => false; // 메모는 설정 창과 무관하게 위에 둔다
@@ -39,13 +42,16 @@ namespace TWChatOverlay.Views
 
         public void SetBackgroundOpacity(double opacity)
         {
-            byte alpha = (byte)Math.Clamp((int)Math.Round((opacity / 100.0) * 255.0), 0, 255);
-            MemoBox.Background = new SolidColorBrush(Color.FromArgb(alpha, BoxColor.R, BoxColor.G, BoxColor.B));
+            _boxAlpha = (byte)Math.Clamp((int)Math.Round((opacity / 100.0) * 255.0), 0, 255);
+            PaintBox();
             OverlayBackground.Background = Brushes.Transparent;
             // 배경이 보일 때만 글자와 상자 가장자리 사이를 띄운다. 배경이 없으면 예전 자리 그대로
-            MemoBox.Padding = alpha > 0 ? BoxPadding : new Thickness(0);
+            MemoBox.Padding = _boxAlpha > 0 ? BoxPadding : new Thickness(0);
             UpdateTextBounds();
         }
+
+        private void PaintBox()
+            => MemoBox.Background = new SolidColorBrush(Color.FromArgb(_boxAlpha, BoxColor.R, BoxColor.G, BoxColor.B));
 
         private void Border_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
         {

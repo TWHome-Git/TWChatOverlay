@@ -1,0 +1,352 @@
+﻿<UserControl x:Class="TWChatOverlay.Views.DailyWeeklyCardView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:views="clr-namespace:TWChatOverlay.Views"
+             xmlns:models="clr-namespace:TWChatOverlay.Models"
+             xmlns:converters="clr-namespace:TWChatOverlay.Converters">
+    <!-- 일일/주간 컨텐츠 창의 '그림' 보기. DataContext는 DailyWeeklyContentWindow(표시용 속성은 DailyWeeklyContentWindow.Cards.cs) -->
+    <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVis"/>
+        <converters:AddValueConverter x:Key="AddValueConverter"/>
+        <converters:ContentImageConverter x:Key="ContentImage"/>
+
+        <!-- 구역 · 지역 묶음: 이름 줄 아래에 카드 타일을 바탕 위에 바로 놓는다 -->
+        <Style x:Key="GroupBoxStyle" TargetType="Border">
+            <Setter Property="Margin" Value="0,0,0,12"/>
+        </Style>
+        <Style x:Key="GroupTitleStyle" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource OverlayExpAccentBrush}"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="FontSize" Value="{Binding DataContext.DailyWeeklyContentFontSize, RelativeSource={RelativeSource AncestorType=UserControl}}"/>
+        </Style>
+
+        <!-- 완료 · 비활성 항목은 자리를 차지하지 않는다. 하위 묶음은 한 줄을 통째로 쓴다 -->
+        <Style x:Key="ContentItemContainerStyle" TargetType="ContentPresenter">
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding HasChildren}" Value="True">
+                    <Setter Property="views:CardGridPanel.FullRow" Value="True"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding IsEnabled}" Value="False">
+                    <Setter Property="Visibility" Value="Collapsed"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding IsHidden}" Value="True">
+                    <Setter Property="Visibility" Value="Collapsed"/>
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+
+        <!-- 진행 중 · 완료 목록은 켜 둔 일일 · 주간의 것만 보인다 -->
+        <Style x:Key="ShownOnlyContainerStyle" TargetType="ContentPresenter">
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding HasChildren}" Value="True">
+                    <Setter Property="views:CardGridPanel.FullRow" Value="True"/>
+                </DataTrigger>
+                <MultiDataTrigger>
+                    <MultiDataTrigger.Conditions>
+                        <Condition Binding="{Binding IsWeekly}" Value="True"/>
+                        <Condition Binding="{Binding DataContext.ShowWeekly, RelativeSource={RelativeSource AncestorType=UserControl}}" Value="False"/>
+                    </MultiDataTrigger.Conditions>
+                    <Setter Property="Visibility" Value="Collapsed"/>
+                </MultiDataTrigger>
+                <MultiDataTrigger>
+                    <MultiDataTrigger.Conditions>
+                        <Condition Binding="{Binding IsWeekly}" Value="False"/>
+                        <Condition Binding="{Binding DataContext.ShowDaily, RelativeSource={RelativeSource AncestorType=UserControl}}" Value="False"/>
+                    </MultiDataTrigger.Conditions>
+                    <Setter Property="Visibility" Value="Collapsed"/>
+                </MultiDataTrigger>
+            </Style.Triggers>
+        </Style>
+
+        <ItemsPanelTemplate x:Key="CardGridTemplate">
+            <views:CardGridPanel MinColumnWidth="{Binding DataContext.CardMinWidth, RelativeSource={RelativeSource AncestorType=UserControl}}" Gap="6"/>
+        </ItemsPanelTemplate>
+
+        <!-- 그림 카드: 왼쪽에 컨텐츠 그림, 오른쪽에 이름 · 횟수. 한 것은 민트, 끝낸 것은 회색 + 체크 -->
+        <DataTemplate x:Key="ImageCardTemplate" DataType="{x:Type models:DailyWeeklyContentLog}">
+            <Border x:Name="Card" CornerRadius="10" SnapsToDevicePixels="True" Background="{DynamicResource OverlayTileBackgroundBrush}"
+                    ToolTip="{Binding DisplayName}">
+                <Grid MinHeight="44">
+                    <Grid x:Name="Art" Width="72" HorizontalAlignment="Left" ClipToBounds="True" Opacity="0.9">
+                        <Grid.OpacityMask>
+                            <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                                <GradientStop Offset="0" Color="#99000000"/>
+                                <GradientStop Offset="0.12" Color="#FF000000"/>
+                                <GradientStop Offset="0.45" Color="#FF000000"/>
+                                <GradientStop Offset="0.95" Color="#00000000"/>
+                            </LinearGradientBrush>
+                        </Grid.OpacityMask>
+                        <Image x:Name="Picture" Source="{Binding Name, Converter={StaticResource ContentImage}, Mode=OneTime}" Height="44"
+                               Margin="-30,0,-12,0" Stretch="Uniform" StretchDirection="DownOnly" HorizontalAlignment="Center" VerticalAlignment="Center"
+                               RenderOptions.BitmapScalingMode="HighQuality"/>
+                    </Grid>
+                    <StackPanel Margin="40,3,10,4" VerticalAlignment="Center">
+                        <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Right">
+                            <TextBlock x:Name="Title" Text="{Binding ShortName}" Foreground="{DynamicResource OverlayInfoTextBrush}" FontSize="{Binding DataContext.DailyWeeklyContentFontSize, RelativeSource={RelativeSource AncestorType=UserControl}}"/>
+                        </Viewbox>
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                            <views:CountPips x:Name="Pips" Width="46" Height="4" VerticalAlignment="Center" Margin="0,1,6,0"
+                                             Value="{Binding DoneCount}" Maximum="{Binding EffectiveRequiredCount}"
+                                             Fill="{DynamicResource OverlayAccentTextBrush}" Track="{DynamicResource ToggleTrackBorderBrush}"/>
+                            <TextBlock x:Name="Check" Text="&#xE73E;" FontFamily="Segoe MDL2 Assets" FontSize="10" Visibility="Collapsed"
+                                       Foreground="{DynamicResource OverlayAccentTextBrush}" VerticalAlignment="Center" Margin="0,0,5,0"/>
+                            <TextBlock x:Name="Done" Text="{Binding DoneCount}" FontWeight="SemiBold" Foreground="{DynamicResource OverlayInfoTextBrush}" FontSize="{Binding DataContext.DailyWeeklyContentFontSize, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource AddValueConverter}, ConverterParameter=-1}"/>
+                            <TextBlock Text="{Binding RequiredDisplay}" Foreground="{DynamicResource OverlayMutedTextBrush}" Opacity="0.7" FontSize="{Binding DataContext.DailyWeeklyContentFontSize, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource AddValueConverter}, ConverterParameter=-1}"/>
+                        </StackPanel>
+                    </StackPanel>
+                </Grid>
+            </Border>
+            <DataTemplate.Triggers>
+                <DataTrigger Binding="{Binding IsInProgress}" Value="True">
+                    <Setter TargetName="Card" Property="Background" Value="{DynamicResource OverlayTileBestBackgroundBrush}"/>
+                    <Setter TargetName="Art" Property="Opacity" Value="1"/>
+                    <Setter TargetName="Title" Property="Foreground" Value="{DynamicResource TextBrush}"/>
+                    <Setter TargetName="Done" Property="Foreground" Value="{DynamicResource OverlayAccentTextBrush}"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding IsCleared}" Value="True">
+                    <Setter TargetName="Picture" Property="Source" Value="{Binding Name, Converter={StaticResource ContentImage}, ConverterParameter=Gray, Mode=OneTime}"/>
+                    <Setter TargetName="Art" Property="Opacity" Value="0.45"/>
+                    <Setter TargetName="Title" Property="Foreground" Value="{DynamicResource OverlayMutedTextBrush}"/>
+                    <Setter TargetName="Done" Property="Foreground" Value="{DynamicResource OverlayMutedTextBrush}"/>
+                    <Setter TargetName="Pips" Property="Visibility" Value="Collapsed"/>
+                    <Setter TargetName="Check" Property="Visibility" Value="Visible"/>
+                </DataTrigger>
+            </DataTemplate.Triggers>
+        </DataTemplate>
+
+        <!-- 진행 중 카드: 그림 위에 이름, 묶음 · 횟수, 맨 아래에 폭 전체 칸 막대 -->
+        <DataTemplate x:Key="ProgressCardTemplate" DataType="{x:Type models:DailyWeeklyContentLog}">
+            <Border x:Name="Card" CornerRadius="10" SnapsToDevicePixels="True" Background="{DynamicResource OverlayTileBestBackgroundBrush}">
+                <Grid MinHeight="44">
+                    <Grid x:Name="Art" Width="72" HorizontalAlignment="Left" ClipToBounds="True" Opacity="1">
+                        <Grid.OpacityMask>
+                            <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                                <GradientStop Offset="0" Color="#99000000"/>
+                                <GradientStop Offset="0.12" Color="#FF000000"/>
+                                <GradientStop Offset="0.45" Color="#FF000000"/>
+                                <GradientStop Offset="0.95" Color="#00000000"/>
+                            </LinearGradientBrush>
+                        </Grid.OpacityMask>
+                        <Image x:Name="Picture" Source="{Binding Name, Converter={StaticResource ContentImage}, Mode=OneTime}" Height="44"
+                               Margin="-30,0,-12,0" Stretch="Uniform" StretchDirection="DownOnly" HorizontalAlignment="Center" VerticalAlignment="Center"
+                               RenderOptions.BitmapScalingMode="HighQuality"/>
+                    </Grid>
+                    <DockPanel Margin="40,4,10,7" LastChildFill="False">
+                        <views:CountPips DockPanel.Dock="Bottom" Height="4" Margin="14,2,0,0" Value="{Binding DoneCount}" Maximum="{Binding EffectiveRequiredCount}"
+                                         Fill="{DynamicResource OverlayAccentTextBrush}" Track="{DynamicResource ToggleTrackBorderBrush}"/>
+                        <Viewbox DockPanel.Dock="Top" StretchDirection="DownOnly" HorizontalAlignment="Right">
+                            <TextBlock Text="{Binding ShortName}" Foreground="{DynamicResource TextBrush}" FontSize="{Binding DataContext.DailyWeeklyContentFontSize, RelativeSource={RelativeSource AncestorType=UserControl}}"/>
+                        </Viewbox>
+                        <DockPanel DockPanel.Dock="Top" HorizontalAlignment="Right">
+                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="6,0,0,0">
+                                <TextBlock Text="{Binding DoneCount}" FontWeight="SemiBold" Foreground="{DynamicResource OverlayAccentTextBrush}" FontSize="{Binding DataContext.DailyWeeklyContentFontSize, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource AddValueConverter}, ConverterParameter=-1}"/>
+                                <TextBlock Text="{Binding RequiredDisplay}" Foreground="{DynamicResource OverlayMutedTextBrush}" Opacity="0.7" FontSize="{Binding DataContext.DailyWeeklyContentFontSize, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource AddValueConverter}, ConverterParameter=-1}"/>
+                            </StackPanel>
+                            <TextBlock Text="{Binding GroupCaption}" Foreground="{DynamicResource OverlayLabelTextBrush}" FontSize="{Binding DataContext.DailyWeeklyContentFontSize, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource AddValueConverter}, ConverterParameter=-2}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                        </DockPanel>
+                    </DockPanel>
+                </Grid>
+            </Border>
+        </DataTemplate>
+
+        <Style x:Key="CardHostStyle" TargetType="ContentControl">
+            <Setter Property="Focusable" Value="False"/>
+            <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+            <Setter Property="ContentTemplate" Value="{StaticResource ImageCardTemplate}"/>
+        </Style>
+        <DataTemplate x:Key="CardTemplate" DataType="{x:Type models:DailyWeeklyContentLog}">
+            <ContentControl Content="{Binding}" Style="{StaticResource CardHostStyle}"/>
+        </DataTemplate>
+
+        <!-- 하위 묶음(코어 마스터 등): 이름과 합계, 그 아래 카드들 -->
+        <DataTemplate x:Key="SubGroupTemplate" DataType="{x:Type models:DailyWeeklyContentLog}">
+            <Border Padding="0,2,0,4">
+                <StackPanel>
+                    <DockPanel Margin="4,0,4,4">
+                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                            <TextBlock Text="{Binding GroupClearedDisplay}" Foreground="{DynamicResource OverlayInfoTextBrush}" FontWeight="SemiBold" FontSize="{Binding DataContext.DailyWeeklyContentFontSize, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource AddValueConverter}, ConverterParameter=-2}"/>
+                            <TextBlock Text="{Binding GroupTotalDisplay}" Foreground="{DynamicResource OverlayMutedTextBrush}" Opacity="0.7" FontSize="{Binding DataContext.DailyWeeklyContentFontSize, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource AddValueConverter}, ConverterParameter=-2}"/>
+                        </StackPanel>
+                        <TextBlock Text="{Binding DisplayName}" Foreground="{DynamicResource OverlayLabelTextBrush}" FontWeight="SemiBold" VerticalAlignment="Center"
+                                   TextTrimming="CharacterEllipsis" FontSize="{Binding DataContext.DailyWeeklyContentFontSize, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource AddValueConverter}, ConverterParameter=-1}"/>
+                    </DockPanel>
+                    <ItemsControl Focusable="False" ItemsSource="{Binding Children}" ItemsPanel="{StaticResource CardGridTemplate}"
+                                  ItemContainerStyle="{StaticResource ContentItemContainerStyle}" ItemTemplate="{StaticResource CardTemplate}"/>
+                </StackPanel>
+            </Border>
+        </DataTemplate>
+
+        <Style x:Key="RegionChildHostStyle" TargetType="ContentControl" BasedOn="{StaticResource CardHostStyle}">
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding HasChildren}" Value="True">
+                    <Setter Property="ContentTemplate" Value="{StaticResource SubGroupTemplate}"/>
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+        <DataTemplate x:Key="RegionChildTemplate" DataType="{x:Type models:DailyWeeklyContentLog}">
+            <ContentControl Content="{Binding}" Style="{StaticResource RegionChildHostStyle}"/>
+        </DataTemplate>
+
+        <!-- 접고 펴는 묶음 머리 -->
+        <Style x:Key="GroupHeaderToggleStyle" TargetType="ToggleButton">
+            <Setter Property="Focusable" Value="False"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ToggleButton">
+                        <DockPanel Background="Transparent" Margin="4,0">
+                            <TextBlock x:Name="Chevron" DockPanel.Dock="Left" Text="&#xE76C;" FontFamily="Segoe MDL2 Assets" FontSize="9" Margin="0,0,6,0"
+                                       Foreground="{DynamicResource OverlayMutedTextBrush}" VerticalAlignment="Center"/>
+                            <ContentPresenter/>
+                        </DockPanel>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="Chevron" Property="Text" Value="&#xE70D;"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <DataTemplate x:Key="RegionTemplate" DataType="{x:Type models:DailyWeeklyContentLog}">
+            <Border Style="{StaticResource GroupBoxStyle}">
+                <StackPanel>
+                    <ToggleButton Style="{StaticResource GroupHeaderToggleStyle}" IsChecked="{Binding IsExpanded, Mode=TwoWay}">
+                        <DockPanel>
+                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                                <ProgressBar Style="{StaticResource ThinProgressBarStyle}" Width="56" Margin="0,1,7,0" VerticalAlignment="Center" Minimum="0" Maximum="1" Value="{Binding GroupRatio, Mode=OneWay}"/>
+                                <TextBlock Text="{Binding GroupClearedDisplay}" Foreground="{DynamicResource OverlayAccentTextBrush}" FontWeight="SemiBold" FontSize="{Binding DataContext.DailyWeeklyContentFontSize, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource AddValueConverter}, ConverterParameter=-1}"/>
+                                <TextBlock Text="{Binding GroupTotalDisplay}" Foreground="{DynamicResource OverlayMutedTextBrush}" FontSize="{Binding DataContext.DailyWeeklyContentFontSize, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource AddValueConverter}, ConverterParameter=-1}"/>
+                            </StackPanel>
+                            <TextBlock Text="{Binding DisplayName}" Style="{StaticResource GroupTitleStyle}"/>
+                        </DockPanel>
+                    </ToggleButton>
+                    <ItemsControl Focusable="False" Margin="0,5,0,0" ItemsSource="{Binding Children}" ItemsPanel="{StaticResource CardGridTemplate}"
+                                  Visibility="{Binding IsExpanded, Converter={StaticResource BoolToVis}}"
+                                  ItemContainerStyle="{StaticResource ContentItemContainerStyle}" ItemTemplate="{StaticResource RegionChildTemplate}"/>
+                </StackPanel>
+            </Border>
+        </DataTemplate>
+
+        <!-- 완료 목록의 묶음 이름 줄 -->
+        <DataTemplate x:Key="CompletedGroupTemplate" DataType="{x:Type models:DailyWeeklyContentLog}">
+            <TextBlock Text="{Binding DisplayName}" Margin="3,2,0,0" Foreground="{DynamicResource OverlayMutedTextBrush}" FontWeight="SemiBold" FontSize="{Binding DataContext.DailyWeeklyContentFontSize, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource AddValueConverter}, ConverterParameter=-1}"/>
+        </DataTemplate>
+        <Style x:Key="CompletedHostStyle" TargetType="ContentControl" BasedOn="{StaticResource CardHostStyle}">
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding HasChildren}" Value="True">
+                    <Setter Property="ContentTemplate" Value="{StaticResource CompletedGroupTemplate}"/>
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+
+        <!-- 일일 · 주간 켜기 단추: 완료 정도를 함께 보여 준다. 켠 것은 민트로 채우고 글자 · 막대를 어둡게 한다 -->
+        <Style x:Key="ProgressToggleStyle" TargetType="ToggleButton">
+            <Setter Property="Focusable" Value="False"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Background" Value="{DynamicResource OverlayTileBackgroundBrush}"/>
+            <Setter Property="Foreground" Value="{DynamicResource OverlayAccentTextBrush}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource ToggleTrackBorderBrush}"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ToggleButton">
+                        <Border x:Name="Tab" CornerRadius="12" Padding="14,7,14,11" Background="{TemplateBinding Background}">
+                            <StackPanel>
+                                <DockPanel>
+                                    <TextBlock DockPanel.Dock="Right" Text="{TemplateBinding Content}" FontSize="17" FontWeight="Bold" Foreground="{TemplateBinding Foreground}"/>
+                                    <TextBlock x:Name="Caption" Text="{TemplateBinding Tag}" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource OverlayInfoTextBrush}" VerticalAlignment="Center"/>
+                                </DockPanel>
+                                <ProgressBar Style="{StaticResource ThinProgressBarStyle}" Margin="0,4,0,0" Minimum="0" Maximum="1"
+                                             Foreground="{TemplateBinding Foreground}" Background="{TemplateBinding BorderBrush}"
+                                             Value="{Binding DataContext, RelativeSource={RelativeSource TemplatedParent}, Mode=OneWay}"/>
+                            </StackPanel>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Tab" Property="Background" Value="{DynamicResource OverlayTileHoverBrush}"/>
+                            </Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="Tab" Property="Background" Value="{DynamicResource AccentBrush}"/>
+                                <Setter TargetName="Caption" Property="Foreground" Value="{DynamicResource OnAccentTextBrush}"/>
+                                <Setter Property="Foreground" Value="{DynamicResource OnAccentTextBrush}"/>
+                                <Setter Property="BorderBrush" Value="{DynamicResource OverlayTileBarBrush}"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </UserControl.Resources>
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+        <Grid Grid.Row="0" Margin="12,2,12,10" ToolTip="{Binding ProgressDisplay}">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition/>
+                <ColumnDefinition Width="8"/>
+                <ColumnDefinition/>
+            </Grid.ColumnDefinitions>
+            <!-- 단추의 DataContext는 막대 값이다 -->
+            <ToggleButton Grid.Column="0" Tag="일일" Style="{StaticResource ProgressToggleStyle}" DataContext="{Binding DailyProgressRatio}"
+                         IsChecked="{Binding DataContext.ShowDaily, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                         Content="{Binding DataContext.DailyProgressDisplay, RelativeSource={RelativeSource AncestorType=UserControl}}"/>
+            <ToggleButton Grid.Column="2" Tag="주간" Style="{StaticResource ProgressToggleStyle}" DataContext="{Binding WeeklyProgressRatio}"
+                         IsChecked="{Binding DataContext.ShowWeekly, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                         Content="{Binding DataContext.WeeklyProgressDisplay, RelativeSource={RelativeSource AncestorType=UserControl}}"/>
+        </Grid>
+
+        <ScrollViewer x:Name="CardScroll" Grid.Row="1" VerticalScrollBarVisibility="Auto" Style="{StaticResource OverlayPanelScrollStyle}">
+            <StackPanel>
+                <!-- 진행 중: 지금 하다 만 항목만 모아 맨 위에 보여준다 -->
+                <Border Style="{StaticResource GroupBoxStyle}" Visibility="{Binding HasVisibleInProgress, Converter={StaticResource BoolToVis}}">
+                    <StackPanel>
+                        <DockPanel Margin="4,0">
+                            <TextBlock DockPanel.Dock="Right" Text="{Binding VisibleInProgressCountDisplay}" Foreground="{DynamicResource OverlayMutedTextBrush}" FontSize="{Binding DataContext.DailyWeeklyContentFontSize, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource AddValueConverter}, ConverterParameter=-1}" VerticalAlignment="Center"/>
+                            <TextBlock Text="진행 중" Style="{StaticResource GroupTitleStyle}" Foreground="{DynamicResource OverlayAccentTextBrush}"/>
+                        </DockPanel>
+                        <ItemsControl Focusable="False" Margin="0,5,0,0" ItemsSource="{Binding InProgressItems}" ItemsPanel="{StaticResource CardGridTemplate}"
+                                      ItemContainerStyle="{StaticResource ShownOnlyContainerStyle}" ItemTemplate="{StaticResource ProgressCardTemplate}"/>
+                    </StackPanel>
+                </Border>
+
+                <!-- 일일 -->
+                <Border Style="{StaticResource GroupBoxStyle}" Visibility="{Binding HasVisibleDaily, Converter={StaticResource BoolToVis}}">
+                    <StackPanel>
+                        <TextBlock Text="일일" Margin="4,0,4,5" Style="{StaticResource GroupTitleStyle}" Visibility="{Binding ShowDailyHeader, Converter={StaticResource BoolToVis}}"/>
+                        <ItemsControl Focusable="False" ItemsSource="{Binding DailyContentItems}" ItemsPanel="{StaticResource CardGridTemplate}"
+                                      ItemContainerStyle="{StaticResource ContentItemContainerStyle}" ItemTemplate="{StaticResource CardTemplate}"/>
+                    </StackPanel>
+                </Border>
+
+                <!-- 주간: 지역마다 상자 하나 -->
+                <ItemsControl Focusable="False" ItemsSource="{Binding WeeklyRegions}" ItemContainerStyle="{StaticResource ContentItemContainerStyle}"
+                              ItemTemplate="{StaticResource RegionTemplate}" Visibility="{Binding ShowWeekly, Converter={StaticResource BoolToVis}}"/>
+
+                <!-- 완료된 컨텐츠 -->
+                <Border Style="{StaticResource GroupBoxStyle}" Visibility="{Binding HasVisibleCompleted, Converter={StaticResource BoolToVis}}">
+                    <StackPanel>
+                        <ToggleButton Style="{StaticResource GroupHeaderToggleStyle}" IsChecked="{Binding IsCompletedExpanded}">
+                            <DockPanel>
+                                <TextBlock DockPanel.Dock="Right" Text="{Binding CompletedCountDisplay}" Foreground="{DynamicResource OverlayMutedTextBrush}" FontSize="{Binding DataContext.DailyWeeklyContentFontSize, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource AddValueConverter}, ConverterParameter=-1}" VerticalAlignment="Center"/>
+                                <TextBlock Text="완료된 컨텐츠" Style="{StaticResource GroupTitleStyle}" Foreground="{DynamicResource OverlayMutedTextBrush}"/>
+                            </DockPanel>
+                        </ToggleButton>
+                        <ItemsControl Focusable="False" Margin="0,5,0,0" ItemsSource="{Binding CompletedItems}" ItemsPanel="{StaticResource CardGridTemplate}"
+                                      Visibility="{Binding IsCompletedExpanded, Converter={StaticResource BoolToVis}}"
+                                      ItemContainerStyle="{StaticResource ShownOnlyContainerStyle}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate DataType="{x:Type models:DailyWeeklyContentLog}">
+                                    <ContentControl Content="{Binding}" Style="{StaticResource CompletedHostStyle}"/>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </ScrollViewer>
+    </Grid>
+</UserControl>

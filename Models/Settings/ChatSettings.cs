@@ -943,30 +943,17 @@ namespace TWChatOverlay.Models
             get => Windows.ItemCalendar.Top;
             set { if (Windows.ItemCalendar.Top == value) return; Windows.ItemCalendar.Top = value; OnPropertyChanged(); }
         }
-
         [JsonIgnore]
-        public double? AbandonRoadSummaryWindowLeft
+        public double? ItemCalendarWindowWidth
         {
-            get => Windows.AbandonRoadSummary.Left;
-            set { if (Windows.AbandonRoadSummary.Left == value) return; Windows.AbandonRoadSummary.Left = value; OnPropertyChanged(); }
+            get => Windows.ItemCalendar.Width;
+            set { if (Windows.ItemCalendar.Width == value) return; Windows.ItemCalendar.Width = value; OnPropertyChanged(); }
         }
         [JsonIgnore]
-        public double? AbandonRoadSummaryWindowTop
+        public double? ItemCalendarWindowHeight
         {
-            get => Windows.AbandonRoadSummary.Top;
-            set { if (Windows.AbandonRoadSummary.Top == value) return; Windows.AbandonRoadSummary.Top = value; OnPropertyChanged(); }
-        }
-        [JsonIgnore]
-        public double? TreasurySummaryWindowLeft
-        {
-            get => Windows.TreasurySummary.Left;
-            set { if (Windows.TreasurySummary.Left == value) return; Windows.TreasurySummary.Left = value; OnPropertyChanged(); }
-        }
-        [JsonIgnore]
-        public double? TreasurySummaryWindowTop
-        {
-            get => Windows.TreasurySummary.Top;
-            set { if (Windows.TreasurySummary.Top == value) return; Windows.TreasurySummary.Top = value; OnPropertyChanged(); }
+            get => Windows.ItemCalendar.Height;
+            set { if (Windows.ItemCalendar.Height == value) return; Windows.ItemCalendar.Height = value; OnPropertyChanged(); }
         }
 
         [JsonIgnore]
@@ -1249,16 +1236,17 @@ namespace TWChatOverlay.Models
             set { if (Windows.DungeonTimerDetail.Top == value) return; Windows.DungeonTimerDetail.Top = value; OnPropertyChanged(); }
         }
 
+        /// <summary>'주간 통계' 창 위치. 아직 정하지 않았으면 어밴던로드 통계 창을 두던 자리를 쓴다.</summary>
         [JsonIgnore]
-        public double? WeeklyItemSummaryWindowLeft
+        public double? WeeklyStatsWindowLeft
         {
-            get => Windows.WeeklyItemSummary.Left;
+            get => Windows.WeeklyItemSummary.Left ?? Windows.AbandonRoadSummary.Left;
             set { if (Windows.WeeklyItemSummary.Left == value) return; Windows.WeeklyItemSummary.Left = value; OnPropertyChanged(); }
         }
         [JsonIgnore]
-        public double? WeeklyItemSummaryWindowTop
+        public double? WeeklyStatsWindowTop
         {
-            get => Windows.WeeklyItemSummary.Top;
+            get => Windows.WeeklyItemSummary.Top ?? Windows.AbandonRoadSummary.Top;
             set { if (Windows.WeeklyItemSummary.Top == value) return; Windows.WeeklyItemSummary.Top = value; OnPropertyChanged(); }
         }
 
@@ -1382,6 +1370,34 @@ namespace TWChatOverlay.Models
         [JsonIgnore]
         public bool MenuWindowHorizontal { get => Ui.MenuBar.Horizontal; set { Ui.MenuBar.Horizontal = value; OnPropertyChanged(); } }
 
+        /// <summary>배경색 테마: Navy(기본) · Charcoal · Black · Brown. 모르는 값은 Navy로 읽는다.</summary>
+        [JsonIgnore]
+        public string OverlayTheme
+        {
+            get => Services.ThemeService.Normalize(Ui.Theme);
+            set
+            {
+                string theme = Services.ThemeService.Normalize(value);
+                if (Ui.Theme == theme) return;
+                Ui.Theme = theme;
+                OnPropertyChanged();
+            }
+        }
+
+        /// <summary>메뉴 바 크기: Small · Normal(기본) · Large. 모르는 값은 Normal로 읽는다.</summary>
+        [JsonIgnore]
+        public string MenuBarSize
+        {
+            get => MenuBarMetrics.Get(Ui.MenuBar.Size).Key;
+            set
+            {
+                string size = MenuBarMetrics.Get(value).Key;
+                if (Ui.MenuBar.Size == size) return;
+                Ui.MenuBar.Size = size;
+                OnPropertyChanged();
+            }
+        }
+
         [JsonIgnore]
         public bool ShowDailyWeeklyContentOverlay
         {
@@ -1405,6 +1421,14 @@ namespace TWChatOverlay.Models
                 Ui.DailyWeekly.FontSize = clamped;
                 OnPropertyChanged();
             }
+        }
+
+        /// <summary>일일/주간 컨텐츠 창을 그림 카드(true)/글자 목록(false)으로 표시.</summary>
+        [JsonIgnore]
+        public bool DailyWeeklyUseImageCards
+        {
+            get => Ui.DailyWeekly.UseImageCards;
+            set { if (Ui.DailyWeekly.UseImageCards == value) return; Ui.DailyWeekly.UseImageCards = value; OnPropertyChanged(); }
         }
 
         /// <summary>달력 날짜 칸 아이템을 그림(true)/텍스트(false)로 표시.</summary>
@@ -1582,6 +1606,48 @@ namespace TWChatOverlay.Models
         {
             get => Hotkeys.ToggleUnlock;
             set { if (Hotkeys.ToggleUnlock == value) return; Hotkeys.ToggleUnlock = value; OnPropertyChanged(); }
+        }
+        [JsonIgnore]
+        public string ToggleTimerHotKey
+        {
+            get => Hotkeys.ToggleTimer;
+            set { if (Hotkeys.ToggleTimer == value) return; Hotkeys.ToggleTimer = value ?? string.Empty; OnPropertyChanged(); }
+        }
+        [JsonIgnore]
+        public string ToggleHuntRecordHotKey
+        {
+            get => Hotkeys.ToggleHuntRecord;
+            set { if (Hotkeys.ToggleHuntRecord == value) return; Hotkeys.ToggleHuntRecord = value ?? string.Empty; OnPropertyChanged(); }
+        }
+        [JsonIgnore]
+        public string ToggleWeeklyStatsHotKey
+        {
+            get => Hotkeys.ToggleWeeklyStats;
+            set { if (Hotkeys.ToggleWeeklyStats == value) return; Hotkeys.ToggleWeeklyStats = value ?? string.Empty; OnPropertyChanged(); }
+        }
+        [JsonIgnore]
+        public string ToggleItemCalendarHotKey
+        {
+            get => Hotkeys.ToggleItemCalendar;
+            set { if (Hotkeys.ToggleItemCalendar == value) return; Hotkeys.ToggleItemCalendar = value ?? string.Empty; OnPropertyChanged(); }
+        }
+        [JsonIgnore]
+        public string ToggleShoutLogHotKey
+        {
+            get => Hotkeys.ToggleShoutLog;
+            set { if (Hotkeys.ToggleShoutLog == value) return; Hotkeys.ToggleShoutLog = value ?? string.Empty; OnPropertyChanged(); }
+        }
+        [JsonIgnore]
+        public string ToggleMemoHotKey
+        {
+            get => Hotkeys.ToggleMemo;
+            set { if (Hotkeys.ToggleMemo == value) return; Hotkeys.ToggleMemo = value ?? string.Empty; OnPropertyChanged(); }
+        }
+        [JsonIgnore]
+        public string OpenWebDbHotKey
+        {
+            get => Hotkeys.OpenWebDb;
+            set { if (Hotkeys.OpenWebDb == value) return; Hotkeys.OpenWebDb = value ?? string.Empty; OnPropertyChanged(); }
         }
 
         #endregion

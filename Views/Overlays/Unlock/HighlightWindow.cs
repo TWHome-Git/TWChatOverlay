@@ -15,8 +15,6 @@ namespace TWChatOverlay.Views.Unlock
     internal sealed class HighlightWindow : Window
     {
         private const double Inflate = 4;
-        private static readonly SolidColorBrush HighlightBorderBrush = UnlockWindowStyle.Frozen(Color.FromRgb(0x0C, 0xD2, 0x9D));
-        private static readonly SolidColorBrush HighlightFillBrush = UnlockWindowStyle.Frozen(Color.FromArgb(0x16, 0x0C, 0xD2, 0x9D));
 
         public HighlightWindow()
         {
@@ -32,11 +30,10 @@ namespace TWChatOverlay.Views.Unlock
 
             Content = new Border
             {
-                BorderBrush = HighlightBorderBrush,
                 BorderThickness = new Thickness(2),
-                CornerRadius = new CornerRadius(5),
-                Background = HighlightFillBrush,
-            };
+                CornerRadius = new CornerRadius(OverlayChrome.PanelRadius + Inflate),
+                Background = OverlayChrome.MintWithAlpha(0x16),
+            }.Themed(Border.BorderBrushProperty, UnlockWindowStyle.Accent);
 
             SourceInitialized += (_, _) => UnlockWindowStyle.ApplyClickThrough(this);
         }

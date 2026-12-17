@@ -16,6 +16,13 @@ namespace TWChatOverlay.Services
         public const int TOGGLE_SETTINGS_ID = 9010;
         public const int TOGGLE_TRAY_ALL_ID = 9011;
         public const int TOGGLE_UNLOCK_ID = 9012;
+        public const int TOGGLE_TIMER_ID = 9013;
+        public const int TOGGLE_HUNT_RECORD_ID = 9014;
+        public const int TOGGLE_ITEM_CALENDAR_ID = 9015;
+        public const int TOGGLE_SHOUT_LOG_ID = 9016;
+        public const int TOGGLE_MEMO_ID = 9017;
+        public const int OPEN_WEB_DB_ID = 9018;
+        public const int TOGGLE_WEEKLY_STATS_ID = 9030;
 
         public const uint MOD_ALT = 0x0001;
         public const uint MOD_CONTROL = 0x0002;

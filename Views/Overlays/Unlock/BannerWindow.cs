@@ -17,6 +17,7 @@ namespace TWChatOverlay.Views.Unlock
             AllowsTransparency = true;
             Background = Brushes.Transparent;
             ShowInTaskbar = false;
+            AltTabVisibility.Hide(this);
             ShowActivated = false;
             Topmost = true;
             ResizeMode = ResizeMode.NoResize;
@@ -24,37 +25,32 @@ namespace TWChatOverlay.Views.Unlock
 
             var banner = new Border
             {
-                Padding = new Thickness(14, 8, 10, 8),
-                CornerRadius = new CornerRadius(3),
+                Padding = new Thickness(14, 8, 8, 8),
+                CornerRadius = new CornerRadius(0, 0, OverlayChrome.PanelRadius, OverlayChrome.PanelRadius),
                 BorderThickness = new Thickness(1),
             };
-            banner.SetResourceReference(Border.BackgroundProperty, "OverlayWindowBackgroundBrush");
-            banner.SetResourceReference(Border.BorderBrushProperty, "OverlayAccentBorderBrush");
+            banner.SetResourceReference(Border.BackgroundProperty, "PrimaryBackgroundBrush");
+            banner.SetResourceReference(Border.BorderBrushProperty, "ControlBorderBrush");
 
             var panel = new StackPanel { Orientation = Orientation.Horizontal };
-            var text = new TextBlock
+            panel.Children.Add(new System.Windows.Shapes.Ellipse
             {
-                Text = "잠금 해제 모드 — 창을 클릭해 선택하고 드래그해 배치하세요",
-                FontSize = 13,
-                FontWeight = FontWeights.Bold,
+                Width = 8,
+                Height = 8,
                 VerticalAlignment = VerticalAlignment.Center,
-                Margin = new Thickness(0, 0, 12, 0),
-            };
-            text.SetResourceReference(TextBlock.ForegroundProperty, "OverlayInfoTextBrush");
-            panel.Children.Add(text);
+                Margin = new Thickness(0, 1, 8, 0),
+            }.Themed(System.Windows.Shapes.Shape.FillProperty, "AccentBrush"));
+            panel.Children.Add(MakeText("잠금 해제 모드", 14, FontWeights.Bold, "TextBrush", 10));
+            panel.Children.Add(MakeText("창을 클릭해 선택하고 드래그해 배치하세요", 12.5, FontWeights.Normal, "OverlayLabelTextBrush", 14));
 
-            var snapButton = new Button
+            var snapButton = new Button { Height = 28, Margin = new Thickness(0, 0, 8, 0), ToolTip = "옮길 때 다른 창과 화면 가장자리에 붙이기" };
+            snapButton.SetResourceReference(FrameworkElement.StyleProperty, "OverlayChipButtonStyle");
+            void RefreshSnapButton()
             {
-                Padding = new Thickness(12, 4, 12, 4),
-                FontSize = 12,
-                FontWeight = FontWeights.Bold,
-                Cursor = Cursors.Hand,
-                Foreground = Brushes.White,
-                Margin = new Thickness(0, 0, 8, 0),
-            };
-            snapButton.SetResourceReference(FrameworkElement.StyleProperty, "SimButtonStyle");
-            void RefreshSnapButton() =>
-                snapButton.Content = AppServices.Get<UiLockService>().SnapEnabled ? "자석 ON" : "자석 OFF";
+                bool enabled = AppServices.Get<UiLockService>().SnapEnabled;
+                snapButton.Content = enabled ? "자석 ON" : "자석 OFF";
+                snapButton.Tag = enabled ? "Selected" : null;
+            }
             RefreshSnapButton();
             snapButton.Click += (_, _) =>
             {
@@ -74,16 +70,8 @@ namespace TWChatOverlay.Views.Unlock
             IsVisibleChanged += (_, _) => RefreshSnapButton();
             panel.Children.Add(snapButton);
 
-            var doneButton = new Button
-            {
-                Content = "완료",
-                Padding = new Thickness(16, 4, 16, 4),
-                FontSize = 12,
-                FontWeight = FontWeights.Bold,
-                Cursor = Cursors.Hand,
-                Foreground = Brushes.White,
-            };
-            doneButton.SetResourceReference(FrameworkElement.StyleProperty, "SimButtonStyle");
+            var doneButton = new Button { Content = "완료", Height = 28, FontSize = 12 };
+            doneButton.SetResourceReference(FrameworkElement.StyleProperty, "PrimaryButtonStyle");
             doneButton.Click += (_, _) => AppServices.Get<UiLockService>().Set(false);
             panel.Children.Add(doneButton);
 
@@ -98,6 +86,20 @@ namespace TWChatOverlay.Views.Unlock
             {
                 if (e.Key == Key.Escape) AppServices.Get<UiLockService>().Set(false);
             };
+        }
+
+        private static TextBlock MakeText(string text, double size, FontWeight weight, string brushKey, double rightMargin)
+        {
+            var block = new TextBlock
+            {
+                Text = text,
+                FontSize = size,
+                FontWeight = weight,
+                VerticalAlignment = VerticalAlignment.Center,
+                Margin = new Thickness(0, 0, rightMargin, 0),
+            };
+            block.SetResourceReference(TextBlock.ForegroundProperty, brushKey);
+            return block;
         }
 
         private void PositionTopCenter()

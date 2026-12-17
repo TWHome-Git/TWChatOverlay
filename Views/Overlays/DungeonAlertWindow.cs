@@ -45,22 +45,13 @@ namespace TWChatOverlay.Views
 
         /// <summary>풀림 줄을 못 봤을 때 알림이 영영 남지 않도록 하는 상한.</summary>
         private static readonly TimeSpan SafetyLifetime = TimeSpan.FromMinutes(3);
-        private const double DefaultWidth = 220;
+        private const double DefaultWidth = 280;
         private const double DefaultTop = 200;
         /// <summary>쌓을 때 창 사이 간격.</summary>
         private const double StackGap = 6;
 
-        private static readonly SolidColorBrush DangerBrush = CreateFrozenBrush(Color.FromRgb(0xFF, 0x5A, 0x5A));
-
-        private static SolidColorBrush CreateFrozenBrush(Color color)
-        {
-            var brush = new SolidColorBrush(color);
-            brush.Freeze();
-            return brush;
-        }
-
         private readonly ChatSettings? _settings;
-        private readonly TextBlock _titleText;
+        private readonly ToastCard _card;
         private readonly TextBlock _bodyText;
         private bool _isPreview;
         /// <summary>이 창이 맡은 알림 종류.</summary>
@@ -90,43 +81,20 @@ namespace TWChatOverlay.Views
             SizeToContent = SizeToContent.WidthAndHeight;
             MinWidth = DefaultWidth;
 
-            // 숫자 맞추기는 싸우는 중에 숫자를 읽고 받아 적어야 해서 다른 알림보다 크게 띄운다 (2026-11-21 사용자 요청)
+            // 숫자 맞추기는 싸우는 중에 숫자를 읽고 받아 적어야 해서 다른 알림보다 크게 띄운다
             bool large = source == DungeonAlertSource.NumberGuess;
-            if (large)
-                MinWidth = 280;
-
-            _titleText = new TextBlock
-            {
-                FontSize = large ? 17 : 13,
-                FontWeight = FontWeights.SemiBold,
-                TextAlignment = TextAlignment.Center,
-            };
-            _titleText.SetResourceReference(TextBlock.ForegroundProperty, "OverlayTitleAccentTextBrush");
 
             _bodyText = new TextBlock
             {
                 FontSize = large ? 28 : 18,
                 FontWeight = FontWeights.Bold,
-                TextAlignment = TextAlignment.Center,
-                Margin = new Thickness(0, large ? 6 : 4, 0, 0),
+                Margin = new Thickness(0, large ? 2 : 0, 0, 0),
             };
 
-            _bodyText.Foreground = DangerBrush;
-
-            var stack = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
-            stack.Children.Add(_titleText);
-            stack.Children.Add(_bodyText);
-
-            var root = new Border
-            {
-                BorderThickness = new Thickness(1.2),
-                CornerRadius = new CornerRadius(8),
-                Padding = large ? new Thickness(24, 13, 24, 15) : new Thickness(18, 10, 18, 11),
-                Child = stack,
-            };
-            root.SetResourceReference(Border.BackgroundProperty, "OverlayWindowBackgroundBrush");
-            root.SetResourceReference(Border.BorderBrushProperty, "OverlayAccentBorderBrush");
-            Content = root;
+            _card = new ToastCard { Content = _bodyText, HeaderFontSize = large ? 17 : 13 };
+            if (large)
+                _card.Padding = new Thickness(18, 8, 18, 10);
+            Content = _card;
 
             // 잠금 해제 모드에서 창을 잡고 옮긴다
             PreviewMouseLeftButtonDown += (_, e) => TryBeginDrag(e);
@@ -235,7 +203,7 @@ namespace TWChatOverlay.Views
                     }
 
                     window._isPreview = isPreview;
-                    window._titleText.Text = title;
+                    window._card.Header = title;
                     window._bodyText.Text = message;
                     ApplyBodyColor(window, source, isPreview);
 
@@ -257,15 +225,18 @@ namespace TWChatOverlay.Views
             }));
         }
 
-        /// <summary>경고(감전·반사·빅테디)는 붉은색, 세거나 알려 주는 값(오를리·보물창고 퇴장·숫자 맞추기)은 다른 곳의 횟수와 같은 색. 자리 잡기 미리보기는 경고가 아니므로 평소 글자색.</summary>
+        /// <summary>경고(감전·반사·빅테디)는 띠와 본문 모두 붉은색, 알려 주는 값은 띠만 금색(오를리·보물창고 퇴장) · 민트(숫자 맞추기). 자리 잡기 미리보기는 경고가 아니므로 민트 띠.</summary>
         private static void ApplyBodyColor(DungeonAlertWindow window, DungeonAlertSource source, bool isPreview)
         {
-            if (isPreview)
-                window._bodyText.SetResourceReference(TextBlock.ForegroundProperty, "TextBrush");
-            else if (source is DungeonAlertSource.OrlyAttack or DungeonAlertSource.TreasuryExit or DungeonAlertSource.NumberGuess)
-                window._bodyText.SetResourceReference(TextBlock.ForegroundProperty, "OverlayRareAccentBrush");
-            else
-                window._bodyText.Foreground = DangerBrush;
+            (string stripe, string body) = source switch
+            {
+                _ when isPreview => ("OverlayAccentBorderBrush", "TextBrush"),
+                DungeonAlertSource.OrlyAttack or DungeonAlertSource.TreasuryExit => ("OverlayRareAccentBrush", "TextBrush"),
+                DungeonAlertSource.NumberGuess => ("OverlayAccentBorderBrush", "TextBrush"),
+                _ => ("OverlayDangerTextBrush", "OverlayDangerTextBrush"),
+            };
+            window._card.SetResourceReference(Control.BorderBrushProperty, stripe);
+            window._bodyText.SetResourceReference(TextBlock.ForegroundProperty, body);
         }
 
         /// <summary>그 종류의 알림만 내린다 (감전이 풀렸을 때, 빅테디를 잡았을 때, 보물창고에 다시 들어갔을 때).</summary>
