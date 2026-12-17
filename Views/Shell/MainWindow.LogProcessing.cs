@@ -207,7 +207,7 @@ namespace TWChatOverlay.Views
 
             if (!handledDailyWeeklyCountLog &&
                 shouldRunLiveUiEffects &&
-                _settings.ShowDailyWeeklyContentOverlay &&
+                (_settings.ShowDailyWeeklyContentOverlay || _dailyWeeklyContentOverlay != null) && // 꺼 둔 창도 던전 타이머가 횟수를 읽으려고 만들어 뒀으면 계속 센다
                 (analysis.ShouldRunDailyWeeklyContent || isContentCompletionRelevant))
             {
                 GuardSideEffect("daily-weekly", () =>
@@ -587,7 +587,10 @@ namespace TWChatOverlay.Views
             try
             {
                 EnsureDailyWeeklyWindowForRealtimeProcessing();
-                return _dailyWeeklyContentOverlay?.TryGetItemProgress(name, out current, out max) == true;
+                // 지난 기록을 읽는 중에는 횟수가 0이거나 일부만 세어져 있다 — 틀린 횟수 대신 '모름'으로 답한다
+                if (_dailyWeeklyContentOverlay == null || _dailyWeeklyContentOverlay.IsLoading)
+                    return false;
+                return _dailyWeeklyContentOverlay.TryGetItemProgress(name, out current, out max);
             }
             catch (Exception ex)
             {
@@ -614,12 +617,13 @@ namespace TWChatOverlay.Views
         /// <summary>
         /// 일일/주간 컨텐츠 창을 (없으면) 만든다. 표시 경로와 실시간 처리 경로가 같은 생성 코드를 쓴다 —
         /// 예전엔 실시간 경로가 IsVisibleChanged 구독을 빠뜨려, 그 경로로 먼저 만들어지면 가시성 이벤트가 오지 않았다.
+        /// 있는지는 null로만 본다(닫히면 Closed에서 비운다). 창을 꺼 둔 동안에는 만들기만 하고 띄우지 않아 IsLoaded가 늘 false라,
+        /// 그것으로 판단하던 때는 부를 때마다 새 창이 생겨 앱이 꺼질 때까지 쌓였다 (2026-12-17 측정: 60번에 창 60개 · 약 73MB).
         /// </summary>
-        /// <returns>이번 호출에서 새로 만들었으면 true.</returns>
-        private bool EnsureDailyWeeklyContentWindow()
+        private void EnsureDailyWeeklyContentWindow()
         {
-            if (_dailyWeeklyContentOverlay != null && _dailyWeeklyContentOverlay.IsLoaded)
-                return false;
+            if (_dailyWeeklyContentOverlay != null)
+                return;
 
             _dailyWeeklyContentOverlay = new DailyWeeklyContentWindow(_settings);
             _dailyWeeklyContentOverlay.IsVisibleChanged += DailyWeeklyContentOverlay_IsVisibleChanged;
@@ -628,7 +632,8 @@ namespace TWChatOverlay.Views
                 _dailyWeeklyContentOverlay = null;
                 try { DailyWeeklyVisibilityChanged?.Invoke(this, false); } catch { }
             };
-            return true;
+            // 띄우지 않고 횟수만 읽는 길로 만들어져도 지난 기록부터 센다
+            _ = _dailyWeeklyContentOverlay.ScanHistoricalLogsAsync();
         }
 
         private void EnsureDailyWeeklyWindowForRealtimeProcessing()

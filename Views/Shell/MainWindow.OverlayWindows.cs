@@ -102,7 +102,10 @@ namespace TWChatOverlay.Views
 
         private void ShowDailyWeeklyWindow()
         {
-            bool shouldScanHistoricalLogs = EnsureDailyWeeklyContentWindow();
+            // 꺼 둔 동안 횟수만 세던 창은 어밴던로드 · 갈망하는 즐거움 줄을 세지 않으므로, 켤 때는 새로 만들어 처음부터 센다
+            if (_dailyWeeklyContentOverlay is { IsLoaded: false })
+                CloseDailyWeeklyWindow();
+            EnsureDailyWeeklyContentWindow();
 
             if (!_dailyWeeklyContentOverlay!.IsVisible)
             {
@@ -112,10 +115,6 @@ namespace TWChatOverlay.Views
                 _dailyWeeklyContentOverlay.Show();
             }
 
-            if (shouldScanHistoricalLogs)
-            {
-                _ = _dailyWeeklyContentOverlay.ScanHistoricalLogsAsync();
-            }
             try { DailyWeeklyVisibilityChanged?.Invoke(this, true); } catch { }
         }
 
