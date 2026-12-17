@@ -188,28 +188,6 @@
             <ContentControl Content="{Binding}" Style="{StaticResource RegionChildHostStyle}"/>
         </DataTemplate>
 
-        <!-- 접고 펴는 묶음 머리 -->
-        <Style x:Key="GroupHeaderToggleStyle" TargetType="ToggleButton">
-            <Setter Property="Focusable" Value="False"/>
-            <Setter Property="Cursor" Value="Hand"/>
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="ToggleButton">
-                        <DockPanel Background="Transparent" Margin="4,0">
-                            <TextBlock x:Name="Chevron" DockPanel.Dock="Left" Text="&#xE76C;" FontFamily="Segoe MDL2 Assets" FontSize="9" Margin="0,0,6,0"
-                                       Foreground="{DynamicResource OverlayMutedTextBrush}" VerticalAlignment="Center"/>
-                            <ContentPresenter/>
-                        </DockPanel>
-                        <ControlTemplate.Triggers>
-                            <Trigger Property="IsChecked" Value="True">
-                                <Setter TargetName="Chevron" Property="Text" Value="&#xE70D;"/>
-                            </Trigger>
-                        </ControlTemplate.Triggers>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
-        </Style>
-
         <DataTemplate x:Key="RegionTemplate" DataType="{x:Type models:DailyWeeklyContentLog}">
             <Border Style="{StaticResource GroupBoxStyle}">
                 <StackPanel>
@@ -304,11 +282,14 @@
                 <!-- 진행 중: 지금 하다 만 항목만 모아 맨 위에 보여준다 -->
                 <Border Style="{StaticResource GroupBoxStyle}" Visibility="{Binding HasVisibleInProgress, Converter={StaticResource BoolToVis}}">
                     <StackPanel>
-                        <DockPanel Margin="4,0">
-                            <TextBlock DockPanel.Dock="Right" Text="{Binding VisibleInProgressCountDisplay}" Foreground="{DynamicResource OverlayMutedTextBrush}" FontSize="{Binding DataContext.DailyWeeklyContentFontSize, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource AddValueConverter}, ConverterParameter=-1}" VerticalAlignment="Center"/>
-                            <TextBlock Text="진행 중" Style="{StaticResource GroupTitleStyle}" Foreground="{DynamicResource OverlayAccentTextBrush}"/>
-                        </DockPanel>
+                        <ToggleButton Style="{StaticResource GroupHeaderToggleStyle}" IsChecked="{Binding IsInProgressExpanded}">
+                            <DockPanel>
+                                <TextBlock DockPanel.Dock="Right" Text="{Binding VisibleInProgressCountDisplay}" Foreground="{DynamicResource OverlayMutedTextBrush}" FontSize="{Binding DataContext.DailyWeeklyContentFontSize, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource AddValueConverter}, ConverterParameter=-1}" VerticalAlignment="Center"/>
+                                <TextBlock Text="진행 중" Style="{StaticResource GroupTitleStyle}" Foreground="{DynamicResource OverlayAccentTextBrush}"/>
+                            </DockPanel>
+                        </ToggleButton>
                         <ItemsControl Focusable="False" Margin="0,5,0,0" ItemsSource="{Binding InProgressItems}" ItemsPanel="{StaticResource CardGridTemplate}"
+                                      Visibility="{Binding IsInProgressExpanded, Converter={StaticResource BoolToVis}}"
                                       ItemContainerStyle="{StaticResource ShownOnlyContainerStyle}" ItemTemplate="{StaticResource ProgressCardTemplate}"/>
                     </StackPanel>
                 </Border>
@@ -316,8 +297,12 @@
                 <!-- 일일 -->
                 <Border Style="{StaticResource GroupBoxStyle}" Visibility="{Binding HasVisibleDaily, Converter={StaticResource BoolToVis}}">
                     <StackPanel>
-                        <TextBlock Text="일일" Margin="4,0,4,5" Style="{StaticResource GroupTitleStyle}" Visibility="{Binding ShowDailyHeader, Converter={StaticResource BoolToVis}}"/>
-                        <ItemsControl Focusable="False" ItemsSource="{Binding DailyContentItems}" ItemsPanel="{StaticResource CardGridTemplate}"
+                        <ToggleButton Style="{StaticResource GroupHeaderToggleStyle}" IsChecked="{Binding IsDailyExpanded}"
+                                      Visibility="{Binding ShowDailyHeader, Converter={StaticResource BoolToVis}}">
+                            <TextBlock Text="일일" Style="{StaticResource GroupTitleStyle}"/>
+                        </ToggleButton>
+                        <ItemsControl Focusable="False" Margin="{Binding DailyCardsMargin}" ItemsSource="{Binding DailyContentItems}" ItemsPanel="{StaticResource CardGridTemplate}"
+                                      Visibility="{Binding ShowDailyCards, Converter={StaticResource BoolToVis}}"
                                       ItemContainerStyle="{StaticResource ContentItemContainerStyle}" ItemTemplate="{StaticResource CardTemplate}"/>
                     </StackPanel>
                 </Border>

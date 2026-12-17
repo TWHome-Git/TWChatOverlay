@@ -308,6 +308,8 @@ namespace TWChatOverlay.Models
         public int AutoCollapseSeconds { get; set; } = 3;
         public double FontSize { get; set; } = 14.0;
         public bool UseImageCards { get; set; } = false;
+        /// <summary>구역을 펴 두었는지. 키 = 구역 이름, 없으면 그 구역의 기본값.</summary>
+        public Dictionary<string, bool> SectionExpanded { get; set; } = new();
     }
 
     public class CalendarUiSettings

@@ -236,7 +236,7 @@ namespace TWChatOverlay.Models
                 : Enumerable.Empty<DailyWeeklyContentLog>();
 
         private bool _isExpanded = true;
-        /// <summary>묶음을 펼쳐 보는지 (화면 표시용, 저장하지 않는다).</summary>
+        /// <summary>묶음을 펼쳐 보는지. 저장은 일일/주간 창이 한다.</summary>
         public bool IsExpanded
         {
             get => _isExpanded;
@@ -245,6 +245,30 @@ namespace TWChatOverlay.Models
                 if (_isExpanded == value) return;
                 _isExpanded = value;
                 OnPropertyChanged();
+                if (IsRegionGroup)
+                    MarkRegionCollapsed(!value);
+            }
+        }
+
+        private bool _isRegionCollapsed;
+        /// <summary>속한 지역이 접혀 있는지. 글자 보기는 지역 아래 항목이 한 줄로 이어진 목록이라 항목마다 보고 숨긴다.</summary>
+        public bool IsRegionCollapsed
+        {
+            get => _isRegionCollapsed;
+            private set
+            {
+                if (_isRegionCollapsed == value) return;
+                _isRegionCollapsed = value;
+                OnPropertyChanged();
+            }
+        }
+
+        private void MarkRegionCollapsed(bool collapsed)
+        {
+            foreach (var child in _children ?? Enumerable.Empty<DailyWeeklyContentLog>())
+            {
+                child.IsRegionCollapsed = collapsed;
+                child.MarkRegionCollapsed(collapsed);
             }
         }
 

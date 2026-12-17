@@ -62,6 +62,7 @@ namespace TWChatOverlay.Models
             Alerts.Boss.Configs ??= CreateDefaultBossAlertConfigs();
             MigrateBossEntryCountdown();
             Windows.OpacityPercents ??= new Dictionary<string, double>();
+            Ui.DailyWeekly.SectionExpanded ??= new Dictionary<string, bool>();
             Ui.OverlayOpacityByGroup ??= new Dictionary<string, double>(StringComparer.OrdinalIgnoreCase);
         }
 
@@ -1429,6 +1430,14 @@ namespace TWChatOverlay.Models
         {
             get => Ui.DailyWeekly.UseImageCards;
             set { if (Ui.DailyWeekly.UseImageCards == value) return; Ui.DailyWeekly.UseImageCards = value; OnPropertyChanged(); }
+        }
+
+        /// <summary>일일/주간 컨텐츠 창에서 구역을 펴 두었는지. 한 번도 누르지 않은 구역은 들어 있지 않다.</summary>
+        [JsonIgnore]
+        public Dictionary<string, bool> DailyWeeklySectionExpanded
+        {
+            get => Ui.DailyWeekly.SectionExpanded;
+            set { Ui.DailyWeekly.SectionExpanded = value ?? new Dictionary<string, bool>(); OnPropertyChanged(); }
         }
 
         /// <summary>달력 날짜 칸 아이템을 그림(true)/텍스트(false)로 표시.</summary>

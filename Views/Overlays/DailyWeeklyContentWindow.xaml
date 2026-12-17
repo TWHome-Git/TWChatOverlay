@@ -56,8 +56,10 @@
         <Style x:Key="SectionBarStyle" TargetType="Border">
             <Setter Property="Background" Value="{DynamicResource OverlayTileBackgroundBrush}"/>
             <Setter Property="CornerRadius" Value="10"/>
-            <Setter Property="Padding" Value="12,6,12,7"/>
             <Setter Property="Margin" Value="0,8,0,3"/>
+        </Style>
+        <Style x:Key="SectionToggleStyle" TargetType="ToggleButton" BasedOn="{StaticResource GroupHeaderToggleStyle}">
+            <Setter Property="Padding" Value="12,6,12,7"/>
         </Style>
         <Style x:Key="SectionTitleStyle" TargetType="TextBlock">
             <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
@@ -75,30 +77,41 @@
                 <DataTrigger Binding="{Binding IsHidden}" Value="True">
                     <Setter Property="Visibility" Value="Collapsed"/>
                 </DataTrigger>
+                <DataTrigger Binding="{Binding IsRegionCollapsed}" Value="True">
+                    <Setter Property="Visibility" Value="Collapsed"/>
+                </DataTrigger>
             </Style.Triggers>
         </Style>
 
-        <!-- 일일 · 주간 목록 한 줄. 지역 이름은 색 글자, 묶음 이름은 굵게, 하위 항목은 들여 쓴다 -->
+        <!-- 일일 · 주간 목록 한 줄. 지역 이름은 눌러 접는 색 글자, 묶음 이름은 굵게, 하위 항목은 들여 쓴다 -->
         <DataTemplate x:Key="ContentRowTemplate" DataType="{x:Type models:DailyWeeklyContentLog}">
-            <Border x:Name="Row" Padding="12,4,12,4">
-                <DockPanel>
-                    <TextBlock x:Name="Count"
-                               DockPanel.Dock="Right"
-                               Text="{Binding VisualCountDisplay}"
-                               Foreground="{DynamicResource OverlayRareAccentBrush}"
-                               FontWeight="SemiBold"
-                               FontSize="{Binding DataContext.DailyWeeklyContentFontSize, RelativeSource={RelativeSource AncestorType=Window}}"
-                               VerticalAlignment="Center"
-                               Margin="6,0,0,0"
-                               Visibility="Collapsed"/>
-                    <TextBlock x:Name="Title"
-                               Text="{Binding DisplayName}"
-                               services:ReadableText.Brush="{Binding ProgressForeground}"
-                               FontSize="{Binding DataContext.DailyWeeklyContentFontSize, RelativeSource={RelativeSource AncestorType=Window}}"
-                               VerticalAlignment="Center"
-                               TextTrimming="CharacterEllipsis"/>
-                </DockPanel>
-            </Border>
+            <Grid>
+                <ToggleButton x:Name="Region" Style="{StaticResource GroupHeaderToggleStyle}" Padding="12,9,12,3" Visibility="Collapsed"
+                              IsChecked="{Binding IsExpanded}">
+                    <TextBlock Text="{Binding DisplayName}" FontWeight="Bold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                               services:ReadableText.Brush="{DynamicResource OverlayExpAccentBrush}"
+                               FontSize="{Binding DataContext.DailyWeeklyContentFontSize, RelativeSource={RelativeSource AncestorType=Window}}"/>
+                </ToggleButton>
+                <Border x:Name="Row" Padding="12,4,12,4">
+                    <DockPanel>
+                        <TextBlock x:Name="Count"
+                                   DockPanel.Dock="Right"
+                                   Text="{Binding VisualCountDisplay}"
+                                   Foreground="{DynamicResource OverlayRareAccentBrush}"
+                                   FontWeight="SemiBold"
+                                   FontSize="{Binding DataContext.DailyWeeklyContentFontSize, RelativeSource={RelativeSource AncestorType=Window}}"
+                                   VerticalAlignment="Center"
+                                   Margin="6,0,0,0"
+                                   Visibility="Collapsed"/>
+                        <TextBlock x:Name="Title"
+                                   Text="{Binding DisplayName}"
+                                   services:ReadableText.Brush="{Binding ProgressForeground}"
+                                   FontSize="{Binding DataContext.DailyWeeklyContentFontSize, RelativeSource={RelativeSource AncestorType=Window}}"
+                                   VerticalAlignment="Center"
+                                   TextTrimming="CharacterEllipsis"/>
+                    </DockPanel>
+                </Border>
+            </Grid>
             <DataTemplate.Triggers>
                 <DataTrigger Binding="{Binding ShowVisualCount}" Value="True">
                     <Setter TargetName="Count" Property="Visibility" Value="Visible"/>
@@ -117,9 +130,8 @@
                     <Setter TargetName="Title" Property="FontWeight" Value="SemiBold"/>
                 </DataTrigger>
                 <DataTrigger Binding="{Binding IsRegionGroup}" Value="True">
-                    <Setter TargetName="Row" Property="Padding" Value="12,9,12,3"/>
-                    <Setter TargetName="Title" Property="FontWeight" Value="Bold"/>
-                    <Setter TargetName="Title" Property="services:ReadableText.Brush" Value="{DynamicResource OverlayExpAccentBrush}"/>
+                    <Setter TargetName="Row" Property="Visibility" Value="Collapsed"/>
+                    <Setter TargetName="Region" Property="Visibility" Value="Visible"/>
                 </DataTrigger>
             </DataTemplate.Triggers>
         </DataTemplate>
@@ -201,13 +213,15 @@
                 <StackPanel>
                     <!-- 진행 중 (지역 묶음·묶음 헤더 없이 지금 진행중인 항목만 모아 맨 위에 보여준다) -->
                     <Border Style="{StaticResource SectionBarStyle}" Visibility="{Binding HasInProgressItems, Converter={StaticResource BoolToVis}}">
-                        <DockPanel LastChildFill="False">
-                            <TextBlock DockPanel.Dock="Right" Text="{Binding InProgressCountDisplay}" Foreground="{DynamicResource OverlayRareAccentBrush}"
-                                       FontWeight="SemiBold" FontSize="{Binding DailyWeeklyContentFontSize, Converter={StaticResource AddValueConverter}, ConverterParameter=0}" VerticalAlignment="Center"/>
-                            <TextBlock Text="진행 중" Style="{StaticResource SectionTitleStyle}"/>
-                        </DockPanel>
+                        <ToggleButton Style="{StaticResource SectionToggleStyle}" IsChecked="{Binding IsInProgressExpanded}">
+                            <DockPanel LastChildFill="False">
+                                <TextBlock DockPanel.Dock="Right" Text="{Binding InProgressCountDisplay}" Foreground="{DynamicResource OverlayRareAccentBrush}"
+                                           FontWeight="SemiBold" FontSize="{Binding DailyWeeklyContentFontSize, Converter={StaticResource AddValueConverter}, ConverterParameter=0}" VerticalAlignment="Center"/>
+                                <TextBlock Text="진행 중" Style="{StaticResource SectionTitleStyle}"/>
+                            </DockPanel>
+                        </ToggleButton>
                     </Border>
-                    <ItemsControl ItemsSource="{Binding InProgressItems}" Visibility="{Binding HasInProgressItems, Converter={StaticResource BoolToVis}}">
+                    <ItemsControl ItemsSource="{Binding InProgressItems}" Visibility="{Binding IsInProgressExpanded, Converter={StaticResource BoolToVis}}">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate DataType="{x:Type models:DailyWeeklyContentLog}">
                                 <Border Padding="12,4,12,4">
@@ -230,34 +244,42 @@
                     </ItemsControl>
 
                     <Border Style="{StaticResource SectionBarStyle}">
-                        <DockPanel LastChildFill="False">
-                            <TextBlock DockPanel.Dock="Right" Text="{Binding DailyProgressDisplay}" Foreground="{DynamicResource OverlayAccentTextBrush}"
-                                       FontWeight="SemiBold" FontSize="{Binding DailyWeeklyContentFontSize, Converter={StaticResource AddValueConverter}, ConverterParameter=0}" VerticalAlignment="Center"/>
-                            <TextBlock Text="일일 컨텐츠" Style="{StaticResource SectionTitleStyle}"/>
-                        </DockPanel>
+                        <ToggleButton Style="{StaticResource SectionToggleStyle}" IsChecked="{Binding IsDailyExpanded}">
+                            <DockPanel LastChildFill="False">
+                                <TextBlock DockPanel.Dock="Right" Text="{Binding DailyProgressDisplay}" Foreground="{DynamicResource OverlayAccentTextBrush}"
+                                           FontWeight="SemiBold" FontSize="{Binding DailyWeeklyContentFontSize, Converter={StaticResource AddValueConverter}, ConverterParameter=0}" VerticalAlignment="Center"/>
+                                <TextBlock Text="일일 컨텐츠" Style="{StaticResource SectionTitleStyle}"/>
+                            </DockPanel>
+                        </ToggleButton>
                     </Border>
                     <ItemsControl ItemsSource="{Binding DailyContentItems}"
+                                  Visibility="{Binding IsDailyExpanded, Converter={StaticResource BoolToVis}}"
                                   ItemContainerStyle="{StaticResource ContentRowContainerStyle}"
                                   ItemTemplate="{StaticResource ContentRowTemplate}"/>
 
                     <Border Style="{StaticResource SectionBarStyle}">
-                        <DockPanel LastChildFill="False">
-                            <TextBlock DockPanel.Dock="Right" Text="{Binding WeeklyProgressDisplay}" Foreground="{DynamicResource OverlayAccentTextBrush}"
-                                       FontWeight="SemiBold" FontSize="{Binding DailyWeeklyContentFontSize, Converter={StaticResource AddValueConverter}, ConverterParameter=0}" VerticalAlignment="Center"/>
-                            <TextBlock Text="주간 컨텐츠" Style="{StaticResource SectionTitleStyle}"/>
-                        </DockPanel>
+                        <ToggleButton Style="{StaticResource SectionToggleStyle}" IsChecked="{Binding IsWeeklyExpanded}">
+                            <DockPanel LastChildFill="False">
+                                <TextBlock DockPanel.Dock="Right" Text="{Binding WeeklyProgressDisplay}" Foreground="{DynamicResource OverlayAccentTextBrush}"
+                                           FontWeight="SemiBold" FontSize="{Binding DailyWeeklyContentFontSize, Converter={StaticResource AddValueConverter}, ConverterParameter=0}" VerticalAlignment="Center"/>
+                                <TextBlock Text="주간 컨텐츠" Style="{StaticResource SectionTitleStyle}"/>
+                            </DockPanel>
+                        </ToggleButton>
                     </Border>
                     <ItemsControl ItemsSource="{Binding WeeklyContentItems}"
+                                  Visibility="{Binding IsWeeklyExpanded, Converter={StaticResource BoolToVis}}"
                                   ItemContainerStyle="{StaticResource ContentRowContainerStyle}"
                                   ItemTemplate="{StaticResource ContentRowTemplate}"/>
 
                     <!-- 완료된 컨텐츠 -->
                     <Border Style="{StaticResource SectionBarStyle}" Visibility="{Binding HasCompletedItems, Converter={StaticResource BoolToVis}}">
-                        <DockPanel LastChildFill="False">
-                            <TextBlock Text="완료된 컨텐츠" Style="{StaticResource SectionTitleStyle}"/>
-                        </DockPanel>
+                        <ToggleButton Style="{StaticResource SectionToggleStyle}" IsChecked="{Binding IsCompletedListExpanded}">
+                            <DockPanel LastChildFill="False">
+                                <TextBlock Text="완료된 컨텐츠" Style="{StaticResource SectionTitleStyle}"/>
+                            </DockPanel>
+                        </ToggleButton>
                     </Border>
-                    <ItemsControl ItemsSource="{Binding CompletedItems}" Visibility="{Binding HasCompletedItems, Converter={StaticResource BoolToVis}}">
+                    <ItemsControl ItemsSource="{Binding CompletedItems}" Visibility="{Binding IsCompletedListExpanded, Converter={StaticResource BoolToVis}}">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate DataType="{x:Type models:DailyWeeklyContentLog}">
                                 <Border x:Name="Row" Padding="12,4,12,4">

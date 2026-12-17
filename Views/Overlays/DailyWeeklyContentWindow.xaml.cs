@@ -483,6 +483,7 @@ namespace TWChatOverlay.Views
             _weeklyContentItems.Clear();
             foreach (var item in lists.WeeklyItems) _weeklyContentItems.Add(item);
             AssignParentNames(TrackItems);
+            InitializeRegionExpansion();
             ApplySettings();
             InitializeComponent();
             if (_settings.DailyWeeklyContentOverlayWidth.HasValue && _settings.DailyWeeklyContentOverlayWidth.Value > 100)

@@ -659,6 +659,31 @@
         </Setter>
     </Style>
 
+    <!-- 누르면 아래 묶음을 접고 펴는 머리 줄. Padding까지 누를 수 있다 -->
+    <Style x:Key="GroupHeaderToggleStyle" TargetType="ToggleButton">
+        <Setter Property="Focusable" Value="False"/>
+        <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="Padding" Value="4,0"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ToggleButton">
+                    <Border Background="Transparent" Padding="{TemplateBinding Padding}">
+                        <DockPanel>
+                            <TextBlock x:Name="Chevron" DockPanel.Dock="Left" Text="&#xE76C;" FontFamily="Segoe MDL2 Assets" FontSize="9" Margin="0,0,6,0"
+                                       Foreground="{DynamicResource OverlayMutedTextBrush}" VerticalAlignment="Center"/>
+                            <ContentPresenter/>
+                        </DockPanel>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsChecked" Value="True">
+                            <Setter TargetName="Chevron" Property="Text" Value="&#xE70D;"/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
     <!-- 얇은 진행 막대 -->
     <Style x:Key="ThinProgressBarStyle" TargetType="ProgressBar">
         <Setter Property="Height" Value="4"/>
