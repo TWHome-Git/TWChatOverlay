@@ -116,28 +116,42 @@
                 </Border>
             </Popup>
 
-            <!-- 본문: 시각 · 보낸이 · 내용 세 줄기를 맞춘 표 (ShoutReplayWindow.xaml.cs 의 RenderLines) -->
+            <!-- 본문: 시각 · 보낸이 · 내용 세 칸. 보이는 줄만 그리는 표시 영역이고 스크롤 막대는 스크롤 뷰어가 맡는다 (CanContentScroll + IScrollInfo).
+                 막대는 글 위에 겹쳐 놓는다 — 막대가 나타나고 사라질 때 줄바꿈 너비가 바뀌지 않게 -->
             <Grid Grid.Row="1" Margin="10,2,6,12" PreviewMouseDown="LogArea_PreviewMouseDown">
-                <RichTextBox x:Name="LogRichText"
-                             IsReadOnly="True"
-                             IsDocumentEnabled="True"
-                             BorderThickness="0"
-                             services:DarkScope.IsOn="True"
-                             Background="{DynamicResource DarkInsetBrush}"
-                             Foreground="{DynamicResource TextBrush}"
-                             VerticalScrollBarVisibility="Auto"
-                             HorizontalScrollBarVisibility="Disabled"
-                             Padding="5,2,0,0"
-                             SizeChanged="LogRichText_SizeChanged"
-                             PreviewMouseWheel="LogRichText_PreviewMouseWheel">
-                    <RichTextBox.Resources>
+                <ScrollViewer services:DarkScope.IsOn="True"
+                              Background="{DynamicResource DarkInsetBrush}"
+                              Padding="10,2,0,0"
+                              CanContentScroll="True"
+                              Focusable="False"
+                              VerticalScrollBarVisibility="Auto"
+                              HorizontalScrollBarVisibility="Disabled">
+                    <ScrollViewer.Resources>
                         <!-- 윈도우 기본 막대 폭이 최소 폭으로 걸려 막대가 두꺼워지지 않게 한다 -->
                         <sys:Double xmlns:sys="clr-namespace:System;assembly=mscorlib" x:Key="{x:Static SystemParameters.VerticalScrollBarWidthKey}">8</sys:Double>
                         <!-- 손잡이의 최소 길이는 이 값의 절반이다. 줄이 많아도 잡을 수 있는 크기로 둔다 -->
                         <sys:Double xmlns:sys="clr-namespace:System;assembly=mscorlib" x:Key="{x:Static SystemParameters.VerticalScrollBarButtonHeightKey}">72</sys:Double>
-                        <Style TargetType="ScrollBar" BasedOn="{StaticResource OverlayScrollBarStyle}"/>
-                    </RichTextBox.Resources>
-                </RichTextBox>
+                    </ScrollViewer.Resources>
+                    <ScrollViewer.Template>
+                        <ControlTemplate TargetType="ScrollViewer">
+                            <Grid Background="{TemplateBinding Background}">
+                                <ScrollContentPresenter x:Name="PART_ScrollContentPresenter"
+                                                        Margin="{TemplateBinding Padding}"
+                                                        CanContentScroll="{TemplateBinding CanContentScroll}"/>
+                                <ScrollBar x:Name="PART_VerticalScrollBar"
+                                           HorizontalAlignment="Right"
+                                           Cursor="Arrow"
+                                           Orientation="Vertical"
+                                           Style="{StaticResource OverlayScrollBarStyle}"
+                                           Value="{Binding VerticalOffset, Mode=OneWay, RelativeSource={RelativeSource TemplatedParent}}"
+                                           Maximum="{TemplateBinding ScrollableHeight}"
+                                           ViewportSize="{TemplateBinding ViewportHeight}"
+                                           Visibility="{TemplateBinding ComputedVerticalScrollBarVisibility}"/>
+                            </Grid>
+                        </ControlTemplate>
+                    </ScrollViewer.Template>
+                    <ov:ShoutLogDisplay x:Name="LogDisplay" TimeBrush="{DynamicResource OverlayHintTextBrush}"/>
+                </ScrollViewer>
                 <Border x:Name="LoadingOverlay" CornerRadius="12" Background="{DynamicResource OverlayLoadingMaskBrush}" Visibility="Collapsed">
                     <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
                         <TextBlock Text="로딩 중..." Foreground="{DynamicResource TextBrush}" FontSize="14" HorizontalAlignment="Center"/>

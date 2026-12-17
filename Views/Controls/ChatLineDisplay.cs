@@ -324,7 +324,7 @@ namespace TWChatOverlay.Views
             ChatLineContent content = line.Content;
             bool wrap = _wrapWidth > 0;
             var source = new LineTextSource(line.Text, content, GetTypeface(content.Bold), FontSize, _pixelsPerDip);
-            var paragraph = new LineParagraphProperties(source.DefaultProperties, wrap);
+            var paragraph = new TextLayoutParagraphProperties(source.DefaultProperties, wrap);
 
             var rows = new List<Row>(2);
             double height = 0;
@@ -873,7 +873,7 @@ namespace TWChatOverlay.Views
             {
                 _text = text;
                 CultureInfo culture = CultureInfo.CurrentUICulture;
-                DefaultProperties = new LineRunProperties(typeface, fontSize, content.Foreground, culture, pixelsPerDip);
+                DefaultProperties = new TextLayoutRunProperties(typeface, fontSize, content.Foreground, culture, pixelsPerDip);
 
                 int end = 0;
                 Brush? previous = null;
@@ -891,7 +891,7 @@ namespace TWChatOverlay.Views
 
                     TextRunProperties properties = ReferenceEquals(brush, content.Foreground)
                         ? DefaultProperties
-                        : new LineRunProperties(typeface, fontSize, brush, culture, pixelsPerDip);
+                        : new TextLayoutRunProperties(typeface, fontSize, brush, culture, pixelsPerDip);
                     _runs.Add((end, properties));
                     previous = brush;
                 }
@@ -921,53 +921,6 @@ namespace TWChatOverlay.Views
 
             public override int GetTextEffectCharacterIndexFromTextSourceCharacterIndex(int textSourceCharacterIndex)
                 => textSourceCharacterIndex;
-        }
-
-        private sealed class LineRunProperties : TextRunProperties
-        {
-            private readonly Typeface _typeface;
-            private readonly double _fontSize;
-            private readonly Brush _foreground;
-            private readonly CultureInfo _culture;
-
-            public LineRunProperties(Typeface typeface, double fontSize, Brush foreground, CultureInfo culture, double pixelsPerDip)
-            {
-                _typeface = typeface;
-                _fontSize = fontSize;
-                _foreground = foreground;
-                _culture = culture;
-                PixelsPerDip = pixelsPerDip;
-            }
-
-            public override Typeface Typeface => _typeface;
-            public override double FontRenderingEmSize => _fontSize;
-            public override double FontHintingEmSize => _fontSize;
-            public override TextDecorationCollection TextDecorations => null!;
-            public override Brush ForegroundBrush => _foreground;
-            public override Brush BackgroundBrush => null!;
-            public override CultureInfo CultureInfo => _culture;
-            public override TextEffectCollection TextEffects => null!;
-        }
-
-        private sealed class LineParagraphProperties : TextParagraphProperties
-        {
-            private readonly TextRunProperties _defaultProperties;
-            private readonly bool _wrap;
-
-            public LineParagraphProperties(TextRunProperties defaultProperties, bool wrap)
-            {
-                _defaultProperties = defaultProperties;
-                _wrap = wrap;
-            }
-
-            public override FlowDirection FlowDirection => FlowDirection.LeftToRight;
-            public override TextAlignment TextAlignment => TextAlignment.Left;
-            public override double LineHeight => 0;
-            public override bool FirstLineInParagraph => false;
-            public override TextRunProperties DefaultTextRunProperties => _defaultProperties;
-            public override TextWrapping TextWrapping => _wrap ? TextWrapping.Wrap : TextWrapping.NoWrap;
-            public override TextMarkerProperties TextMarkerProperties => null!;
-            public override double Indent => 0;
         }
 
         #endregion
