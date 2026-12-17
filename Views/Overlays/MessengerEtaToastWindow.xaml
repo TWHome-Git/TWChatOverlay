@@ -49,7 +49,7 @@
 
             <StackPanel x:Name="EntryList" Margin="8,2,8,0"/>
 
-            <TextBlock Text="에타 랭킹 데이터 기준"
+            <TextBlock Text="랭킹 기준"
                        Margin="16,2,16,10"
                        FontSize="11"
                        Foreground="{DynamicResource OverlayMutedTextBrush}"/>

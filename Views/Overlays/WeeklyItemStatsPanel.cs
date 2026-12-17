@@ -482,7 +482,7 @@ namespace TWChatOverlay.Views
         {
             if (aggregated.Count == 0)
             {
-                panel.Children.Add(CreateHintText("해당 주의 획득 기록이 없습니다."));
+                panel.Children.Add(CreateHintText("기록 없음"));
                 return;
             }
 

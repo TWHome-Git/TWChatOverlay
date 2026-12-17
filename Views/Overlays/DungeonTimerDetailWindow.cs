@@ -480,7 +480,7 @@ namespace TWChatOverlay.Views
         {
             if (_service.IsArchiveScanRunning)
             {
-                _noteText.Text = "과거 채팅 로그에서 기록을 뽑는 중입니다. 끝나면 자동으로 갱신됩니다. (처음 한 번만 실행됩니다)";
+                _noteText.Text = "지난 로그 읽는 중 (처음 한 번)";
                 _noteText.Visibility = Visibility.Visible;
             }
             else
@@ -494,7 +494,7 @@ namespace TWChatOverlay.Views
                 AddTile("Best", "-", string.Empty, filled: true);
                 AddTile("최근 주 평균", "-", string.Empty);
                 AddTile("전체 평균", "-", string.Empty);
-                AddTile("기록", "0판", "아직 기록이 없습니다");
+                AddTile("기록", "0판", string.Empty);
                 return;
             }
 
@@ -566,8 +566,8 @@ namespace TWChatOverlay.Views
 
             if (_weeks.Count == 0)
             {
-                var empty = new TextBlock { Text = "표시할 기록이 없습니다", FontSize = 13, Foreground = hintBrush };
-                Canvas.SetLeft(empty, PlotLeft + plotW / 2 - 70);
+                var empty = new TextBlock { Text = "기록 없음", FontSize = 13, Foreground = hintBrush };
+                Canvas.SetLeft(empty, PlotLeft + plotW / 2 - 28);
                 Canvas.SetTop(empty, PlotTop + plotH / 2 - 10);
                 _chart.Children.Add(empty);
                 return;
@@ -742,8 +742,8 @@ namespace TWChatOverlay.Views
 
             if (_drillRuns.Count == 0)
             {
-                var empty = new TextBlock { Text = "이 주의 판 기록이 없습니다", FontSize = 13, Foreground = hintBrush };
-                Canvas.SetLeft(empty, PlotLeft + plotW / 2 - 80);
+                var empty = new TextBlock { Text = "이 주 기록 없음", FontSize = 13, Foreground = hintBrush };
+                Canvas.SetLeft(empty, PlotLeft + plotW / 2 - 46);
                 Canvas.SetTop(empty, PlotTop + plotH / 2 - 10);
                 _chart.Children.Add(empty);
                 return;
@@ -1082,7 +1082,7 @@ namespace TWChatOverlay.Views
 
             if (_weeks.Count == 0)
             {
-                var empty = new TextBlock { Text = "표시할 기록이 없습니다", FontSize = 12, Margin = new Thickness(8, 10, 0, 0) };
+                var empty = new TextBlock { Text = "기록 없음", FontSize = 12, Margin = new Thickness(8, 10, 0, 0) };
                 empty.SetResourceReference(TextBlock.ForegroundProperty, "OverlayHintTextBrush");
                 _tableRows.Children.Add(empty);
                 return;
@@ -1112,7 +1112,7 @@ namespace TWChatOverlay.Views
 
             if (runs.Count == 0)
             {
-                var none = new TextBlock { Text = "이 주의 판 기록이 없습니다", FontSize = 11, Margin = new Thickness(0, 2, 0, 2) };
+                var none = new TextBlock { Text = "이 주 기록 없음", FontSize = 11, Margin = new Thickness(0, 2, 0, 2) };
                 none.SetResourceReference(TextBlock.ForegroundProperty, "OverlayHintTextBrush");
                 panel.Children.Add(none);
             }

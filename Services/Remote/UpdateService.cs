@@ -224,10 +224,10 @@ namespace TWChatOverlay.Services
                 ? (release.IsPrerelease ? "베타 버전을 설치합니다." : "최신 버전을 다시 설치합니다.")
                 : required ? "이 버전의 수정된 빌드가 나왔습니다. 업데이트해야 계속 쓸 수 있습니다." : "업데이트 내역";
             string footerHint = forceInstallLatest
-                ? "업데이트를 시작하면 앱이 잠시 종료되고 최신 파일이 다시 설치됩니다."
+                ? "앱이 잠시 꺼졌다 켜집니다"
                 : required
-                    ? "업데이트하지 않으면 앱이 종료됩니다."
-                    : "업데이트를 시작하면 앱이 잠시 종료되고 최신 파일이 적용됩니다.";
+                    ? "업데이트하지 않으면 앱이 꺼집니다"
+                    : "앱이 잠시 꺼졌다 켜집니다";
             string confirmText = forceInstallLatest ? "다시 설치" : "업데이트";
             string currentText = $"v{FormatVersion(currentVersion)}";
             string latestText = release.TagName.StartsWith("v", StringComparison.OrdinalIgnoreCase)

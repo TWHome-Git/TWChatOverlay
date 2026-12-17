@@ -181,16 +181,11 @@ namespace TWChatOverlay.Views
             rowScroll.SetResourceReference(StyleProperty, "OverlayPanelScrollStyle");
             rowScroll.Padding = new Thickness(0);
 
-            TextBlock footnote = OverlayTiles.MakeText("3분 넘게 사냥하고 100억 넘게 벌면 한 판으로 남습니다 · 채팅 로그 기준", 11, "OverlayHintTextBrush");
-            footnote.HorizontalAlignment = HorizontalAlignment.Center;
-            footnote.Margin = new Thickness(0, 10, 0, 0);
-
             var body = new StackPanel { Width = ContentWidth };
             body.Children.Add(header);
             body.Children.Add(_summary);
             body.Children.Add(_chartTile);
             body.Children.Add(rowScroll);
-            body.Children.Add(footnote);
             _root = OverlayTiles.MakeWindow(body, new Thickness(14, 12, 14, 12));
             Content = _root;
 
@@ -369,6 +364,7 @@ namespace TWChatOverlay.Views
                 VerticalAlignment = VerticalAlignment.Center,
             });
             Border hero = OverlayTiles.MakeTile(total, new Thickness(20, 14, 20, 15), "AccentBrush");
+            hero.ToolTip = "한 판: 3분 · 100억 이상";
             Grid.SetRowSpan(hero, 2);
             _summary.Children.Add(hero);
 
@@ -484,7 +480,7 @@ namespace TWChatOverlay.Views
             _rowsPanel.Children.Clear();
             if (sessions.Count == 0)
             {
-                TextBlock empty = OverlayTiles.MakeText("이 날은 남은 판이 없습니다", 13, "OverlayHintTextBrush");
+                TextBlock empty = OverlayTiles.MakeText("3분 · 100억 이상 사냥한 판만 기록", 13, "OverlayHintTextBrush");
                 empty.HorizontalAlignment = HorizontalAlignment.Center;
                 _rowsPanel.Children.Add(OverlayTiles.MakeTile(empty, new Thickness(16, 18, 16, 19)));
                 return;

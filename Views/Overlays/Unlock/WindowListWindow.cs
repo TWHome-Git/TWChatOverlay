@@ -90,7 +90,7 @@ namespace TWChatOverlay.Views.Unlock
                 Children = { showAll, hideAll },
             };
 
-            _rows = new StackPanel { Margin = new Thickness(10, 0, 10, 0) };
+            _rows = new StackPanel { Margin = new Thickness(10, 0, 10, 8) };
             var scroll = new ScrollViewer
             {
                 Content = _rows,
@@ -102,20 +102,12 @@ namespace TWChatOverlay.Views.Unlock
             };
             scroll.SetResourceReference(StyleProperty, "OverlayScrollViewerStyle");
 
-            var hint = new TextBlock
-            {
-                Text = "누르면 그 창을 보이게 하고 선택합니다. 선택된 줄을 한 번 더 누르면 배치하는 동안만 숨깁니다.",
-                FontSize = 11,
-                TextWrapping = TextWrapping.Wrap,
-                Margin = new Thickness(12, 8, 12, 10),
-            }.Themed(TextBlock.ForegroundProperty, UnlockWindowStyle.SubText);
-
             Content = new Border
             {
                 BorderThickness = new Thickness(1),
                 CornerRadius = new CornerRadius(OverlayChrome.PanelRadius),
                 SnapsToDevicePixels = true,
-                Child = new StackPanel { Children = { header, buttons, scroll, OverlayChrome.MakeDivider(new Thickness(10, 6, 10, 0)), hint } },
+                Child = new StackPanel { Children = { header, buttons, scroll } },
             }.Themed(Border.BackgroundProperty, UnlockWindowStyle.Panel).Themed(Border.BorderBrushProperty, UnlockWindowStyle.Border);
 
             PositionNextToMenuBar();
@@ -186,7 +178,7 @@ namespace TWChatOverlay.Views.Unlock
             {
                 _rows.Children.Add(new TextBlock
                 {
-                    Text = "떠 있는 창이 없습니다",
+                    Text = "창 없음",
                     FontSize = 12,
                     Margin = new Thickness(4, 4, 4, 4),
                 }.Themed(TextBlock.ForegroundProperty, UnlockWindowStyle.SubText));

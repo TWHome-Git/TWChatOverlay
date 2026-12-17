@@ -199,13 +199,9 @@ namespace TWChatOverlay.Views
             row.Children.Add(browseButton);
             row.Children.Add(pathBox);
 
-            var hint = new TextBlock { Text = "경로 저장은 완료 시 자동 반영됩니다.", FontSize = 12, Margin = new Thickness(0, 8, 0, 0) };
-            hint.SetResourceReference(TextBlock.ForegroundProperty, "SettingsHintTextBrush");
-
             var content = new StackPanel();
             content.Children.Add(label);
             content.Children.Add(row);
-            content.Children.Add(hint);
 
             Border card = MakeCard(content);
             card.VerticalAlignment = VerticalAlignment.Top;

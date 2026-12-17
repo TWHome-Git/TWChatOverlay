@@ -432,7 +432,7 @@
                 </Border.Style>
                 <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
                     <Border Width="28" Height="28" BorderBrush="{DynamicResource OverlayLoadingAccentBrush}" BorderThickness="3" CornerRadius="14" Margin="0,0,0,8"/>
-                    <TextBlock Text="일일/주간 데이터를 불러오는 중..."
+                    <TextBlock Text="불러오는 중…"
                                Foreground="{DynamicResource OverlayInfoTextBrush}"
                                FontSize="12"
                                HorizontalAlignment="Center"/>

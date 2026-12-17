@@ -105,7 +105,7 @@
                                TextWrapping="Wrap"
                                FontSize="11.5"
                                Foreground="{DynamicResource OverlayMutedTextBrush}"
-                               Text="업데이트를 시작하면 앱이 잠시 종료되고 최신 파일이 적용됩니다."/>
+                               Text="앱이 잠시 꺼졌다 켜집니다"/>
                 </DockPanel>
             </Border>
         </Grid>

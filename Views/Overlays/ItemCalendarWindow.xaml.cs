@@ -342,7 +342,7 @@ namespace TWChatOverlay.Views
             int version = ++_loadVersion;
             monthStart = GetMonthStart(monthStart);
             UpdateHeaderText(monthStart);
-            SetLoadingState(true, "전용 로그를 불러오는 중...");
+            SetLoadingState(true, "불러오는 중…");
 
             (List<ItemLogSnapshotEntry> Snapshots, AbandonMonthlySummarySnapshotEntry AbandonSummary) data;
             try
@@ -966,7 +966,7 @@ namespace TWChatOverlay.Views
 
             string status = totalCount > 0 || hasAbandonSummary
                 ? $"{GetMonthSummaryLabel(_currentMonthStart)} 총 {totalCount:N0}개 획득"
-                : $"{GetMonthSummaryLabel(_currentMonthStart)} 로그가 없어 Logs\\Abandon에 일별 요약이 생성되면 표시됩니다.";
+                : $"{GetMonthSummaryLabel(_currentMonthStart)} 기록 없음";
             SetLoadingState(false, status);
         }
 

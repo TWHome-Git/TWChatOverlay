@@ -79,7 +79,7 @@
                        Foreground="{DynamicResource OverlayMutedTextBrush}"/>
             <TextBlock x:Name="FootnoteText" Margin="0,3,0,0" FontSize="11" TextAlignment="Center" TextWrapping="Wrap"
                        Foreground="{DynamicResource OverlayHintTextBrush}"
-                       Text="로그를 통해 얻은 예측 클리어 시간입니다"/>
+                       Text="로그 기준 예상 시간"/>
         </StackPanel>
     </Border>
 </ov:ToastWindowBase>

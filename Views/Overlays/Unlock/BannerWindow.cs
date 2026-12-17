@@ -41,7 +41,7 @@ namespace TWChatOverlay.Views.Unlock
                 Margin = new Thickness(0, 1, 8, 0),
             }.Themed(System.Windows.Shapes.Shape.FillProperty, "AccentBrush"));
             panel.Children.Add(MakeText("잠금 해제 모드", 14, FontWeights.Bold, "TextBrush", 10));
-            panel.Children.Add(MakeText("창을 클릭해 선택하고 드래그해 배치하세요", 12.5, FontWeights.Normal, "OverlayLabelTextBrush", 14));
+            panel.Children.Add(MakeText("클릭해 선택 · 끌어서 이동", 12.5, FontWeights.Normal, "OverlayLabelTextBrush", 14));
 
             var snapButton = new Button { Height = 28, Margin = new Thickness(0, 0, 8, 0), ToolTip = "옮길 때 다른 창과 화면 가장자리에 붙이기" };
             snapButton.SetResourceReference(FrameworkElement.StyleProperty, "OverlayChipButtonStyle");
