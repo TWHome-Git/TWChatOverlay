@@ -30,6 +30,7 @@ namespace TWChatOverlay.Services
             ["프리텐다드"] = ("Pretendard-Regular.otf", "Pretendard"),       // SIL OFL
             ["나눔스퀘어라운드"] = ("NanumSquareRoundB.ttf", "NanumSquareRound"), // SIL OFL (네이버)
             ["G마켓 산스"] = ("GmarketSansTTFMedium.ttf", "Gmarket Sans TTF"),   // 무료 배포 (지마켓)
+            ["메이플스토리"] = ("Maplestory Light.ttf", "Maplestory"),       // 무료 배포 (넥슨) — 파일을 고치지 말고 받은 그대로 둔다
         };
 
         private static string? FindUserFontPath()
@@ -142,7 +143,7 @@ namespace TWChatOverlay.Services
         /// </summary>
         public static List<string> GetAvailableFonts()
         {
-            return new List<string> { "나눔고딕", "굴림", "쿠키런", "프리텐다드", "나눔스퀘어라운드", "G마켓 산스", "사용자 설정" };
+            return new List<string> { "나눔고딕", "굴림", "쿠키런", "프리텐다드", "나눔스퀘어라운드", "G마켓 산스", "메이플스토리", "사용자 설정" };
         }
     }
 }
