@@ -24,7 +24,7 @@
   - 랭킹에 없는 아이디가 랭킹에 있는 아이디와 닮았으면 주의 문구를 함께 표시
   - 채팅 로그 폴더 옆의 MsgerLog 폴더를 읽으므로, 채팅 로그 폴더를 잘못 지정하면 동작하지 않음
 
-  <img alt="1:1 대화 에타 확인" src="Data/images/Help/readme_messenger_eta.png" width="320" />
+  <p><img alt="1:1 대화 에타 확인" src="Data/images/Help/readme_messenger_eta.png" width="320" /></p>
 
 * **서브 채팅창** — 메인과 별도로 최대 2개, 탭별(일반/팀/클럽/외치기/시스템) 전용 창 구성 가능
 
@@ -67,7 +67,7 @@
 * **던전 타이머** — 클리어하면 구간별 시간을 지난 기록과 비교해 표시, 기록 추이는 그래프와 표로 확인
   - 지원 던전: 어비스 심층 · 이클립스 · 아페티리아 · 신조의 둥지 · 최후의 결전 · 환희의 잔상 · 추종하는 환희 · 응시하는 슬픔 · 고대 렐릭의 성소 (일부는 예상 값)
 
-  <img alt="던전 타이머" src="Data/images/Help/readme_dungeon_timer.png" width="480" />
+  <p><img alt="던전 타이머" src="Data/images/Help/readme_dungeon_timer.png" width="480" /></p>
 
 * **웨이브 종료 알림** — 룬 경험치 던전, 테시스 코어 던전 웨이브 종료 알림음
 * **패턴 알림** — 어비스 반사·감전 패턴, 루비코나 설계자 패턴, 이클립스 고이티아 패턴을 알림음이나 음성으로 안내
